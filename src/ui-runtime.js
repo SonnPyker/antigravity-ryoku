@@ -9227,7 +9227,7 @@
       sidecarFallback: 'agy-claude-studio/studio',
       tabId: 'sidecar__agy-claude-studio/studio__/',
       sidecarId: 'agy-claude-studio/studio',
-      labelRe: /^Claude Studio$/i,
+      labelRe: /^(?:Ryoku|Claude) Studio$/i,
     },
   };
   let lastPinnedPaneConvoKey = null;
@@ -9469,18 +9469,18 @@
 
   function getDockCopy(lang) {
     if (lang === 'en') {
-      return { badge: 'Pinned', collapseTitle: 'Collapse pinned Claude Studio', expandTitle: 'Expand pinned Claude Studio', railLabel: 'Studio' };
+      return { badge: 'Pinned', collapseTitle: 'Collapse pinned Ryoku Studio', expandTitle: 'Expand pinned Ryoku Studio', railLabel: 'Ryoku' };
     }
     if (lang === 'ja') {
-      return { badge: '常駐', collapseTitle: '常駐 Claude Studio を折りたたむ', expandTitle: '常駐 Claude Studio を展開', railLabel: 'Studio' };
+      return { badge: '常駐', collapseTitle: '常駐 Ryoku Studio を折りたたむ', expandTitle: '常駐 Ryoku Studio を展開', railLabel: 'Ryoku' };
     }
     if (lang === 'zh-TW') {
-      return { badge: '常駐', collapseTitle: '收合常駐 Claude Studio', expandTitle: '展開常駐 Claude Studio', railLabel: 'Studio' };
+      return { badge: '常駐', collapseTitle: '收合常駐 Ryoku Studio', expandTitle: '展開常駐 Ryoku Studio', railLabel: 'Ryoku' };
     }
     if (lang === 'yue') {
-      return { badge: '長駐', collapseTitle: '收埋長駐 Claude Studio', expandTitle: '展開長駐 Claude Studio', railLabel: 'Studio' };
+      return { badge: '長駐', collapseTitle: '收埋長駐 Ryoku Studio', expandTitle: '展開長駐 Ryoku Studio', railLabel: 'Ryoku' };
     }
-    return { badge: '常驻', collapseTitle: '收起常驻 Claude Studio', expandTitle: '展开常驻 Claude Studio', railLabel: 'Studio' };
+    return { badge: '常驻', collapseTitle: '收起常驻 Ryoku Studio', expandTitle: '展开常驻 Ryoku Studio', railLabel: 'Ryoku' };
   }
 
   function clampPinnedDockWidth(rawWidth, splitWidth, soloMode = false) {
@@ -10994,7 +10994,7 @@
       const meta = toolbarPluginMeta.get(sidecarId) || hostMap.get(sidecarId) || null;
       const displayTitle =
         meta?.title ||
-        (sidecarId === RIGHT_PANE_TARGETS.studio.sidecarId ? 'Claude Studio' : sidecarId.split('/')[0]);
+        (sidecarId === RIGHT_PANE_TARGETS.studio.sidecarId ? 'Ryoku Studio' : sidecarId.split('/')[0]);
       if (btn.getAttribute('title') !== displayTitle) {
         btn.setAttribute('title', displayTitle);
         btn.setAttribute('aria-label', displayTitle);
@@ -11197,7 +11197,7 @@
     spark.textContent = '✦';
     const title = document.createElement('span');
     title.className = 'ag-cs-dock-title';
-    title.textContent = 'Claude Studio';
+    title.textContent = 'Ryoku Studio';
     const badge = document.createElement('span');
     badge.className = 'ag-cs-dock-badge';
     badge.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8"/><path d="M9.5 4v6L6.5 13.5V15h11v-1.5L14.5 10V4"/><path d="M12 15v6"/></svg>';
