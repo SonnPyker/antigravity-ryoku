@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import {
   registerStudioApis,
+  renderStudioIndexHtml,
   getWallpaperApi,
   saveWallpaperApi,
   clearWallpaperApi,
@@ -165,4 +167,64 @@ test('Sidecar registers authenticated POST-only wallpaper routes and buildConfig
   );
   assert.ok(expr.includes('"wallpaperAsset":'));
   assert.ok(expr.includes('data:image/svg+xml;charset=utf-8,'));
+});
+
+test('Sidecar SSR bootstrap injects dark palette/theme before preload.js and prevents pre-config theme flash', () => {
+  const rawHtml = fs.readFileSync(path.join(ROOT_DIR, 'sidecars', 'studio', 'index.html'), 'utf8');
+
+  const rendered = renderStudioIndexHtml(rawHtml, { palette: 'ryoku-amaterasu-dark' });
+  assert.match(rendered, /<html lang="en" data-palette="ryoku-amaterasu-dark" data-theme="dark">/);
+  const metaIdx = rendered.indexOf('<meta name="color-scheme" content="dark" />');
+  const styleIdx = rendered.indexOf('<style id="ag-cs-ssr-theme">');
+  const preloadIdx = rendered.indexOf('<script src="/preload.js"></script>');
+  assert.ok(metaIdx > 0 && styleIdx > metaIdx && preloadIdx > styleIdx, 'SSR color-scheme and dark background must precede preload.js');
+  assert.match(rendered, /background:#000000;color-scheme:dark;/);
+
+  const voidRendered = renderStudioIndexHtml(rawHtml, { palette: 'ryoku-void-dark' });
+  assert.match(voidRendered, /data-palette="ryoku-void-dark" data-theme="dark"/);
+  assert.match(voidRendered, /background:#05110a;color-scheme:dark;/);
+
+  const hostRendered = renderStudioIndexHtml(rawHtml, { palette: 'host' });
+  assert.equal(hostRendered, rawHtml, 'Host palette must not inject forced data-palette');
+
+  // Verify syncHostThemeAttr preserves SSR data-palette before /api/status resolves currentConfig.palette
+  const fnMatch = rawHtml.match(
+    /function parseColorLuminance\(raw\)[\s\S]*?function syncHostThemeAttr\(overrideBg\) \{[\s\S]*?\n    \}/
+  );
+  assert.ok(fnMatch);
+  const attrs = new Map([['data-palette', 'ryoku-amaterasu-dark'], ['data-theme', 'dark']]);
+  const rootEl = {
+    className: '',
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.get(k) ?? null; },
+    removeAttribute(k) { attrs.delete(k); },
+  };
+  const sandbox = {
+    currentConfig: { language: 'en' },
+    document: { documentElement: rootEl, body: { className: '' } },
+    getComputedStyle: () => ({ getPropertyValue: () => '#ffffff', backgroundColor: 'rgb(255, 255, 255)' }),
+    window: { matchMedia: () => ({ matches: true }) },
+  };
+  vm.runInNewContext(fnMatch[0], sandbox);
+  sandbox.syncHostThemeAttr('#ffffff');
+  assert.equal(rootEl.getAttribute('data-palette'), 'ryoku-amaterasu-dark', 'Must not strip SSR data-palette before /api/status loads');
+  assert.equal(rootEl.getAttribute('data-theme'), 'dark', 'Must stay dark even if host sends #ffffff before config arrives');
+
+  // Once config resolves to explicit host mode, data-palette is removed cleanly
+  sandbox.currentConfig = { language: 'en', palette: 'host' };
+  sandbox.syncHostThemeAttr('#ffffff');
+  assert.equal(rootEl.getAttribute('data-palette'), null);
+  assert.equal(rootEl.getAttribute('data-theme'), 'light');
+});
+
+test('Host CSS & runtime veil newly-inserted dark sidecar iframes until load to eliminate chat-switch white flash', () => {
+  const css = cdp.readCss();
+  assert.match(css, /\[data-ag-cs-palette\$="-dark"\]\s+\[data-testid="sidecar-iframe-slot"\]\s*\{[\s\S]*?color-scheme:\s*dark\s*!important;/);
+  assert.match(css, /\[data-testid="sidecar-iframe-slot"\]\s*>\s*iframe\[data-ag-cs-iframe-loading="1"\]\s*\{[\s\S]*?opacity:\s*0\s*!important;/);
+
+  const runtime = fs.readFileSync(path.join(ROOT_DIR, 'src', 'ui-runtime.js'), 'utf8');
+  assert.match(runtime, /data-ag-cs-iframe-loading/);
+  assert.match(runtime, /function veilNewSidecarIframe\(iframe\)/);
+  assert.match(runtime, /veilAddedSidecarIframesInMutation/);
+  assert.match(runtime, /clearAllVeiledSidecarIframes\(\)/);
 });

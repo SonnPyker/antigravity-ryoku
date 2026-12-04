@@ -6132,6 +6132,22 @@ html[data-ag-cs-dock-dragging="1"] .ag-cs-dock-resizer {
   pointer-events: none !important;
 }
 
+/* Prevent Chromium white-canvas flash on sidecar iframes during conversation switches */
+html[data-ag-cs-style][data-ag-cs-palette$="-dark"] [data-testid="sidecar-iframe-slot"] {
+  background-color: var(--sidebar, var(--background, #000000)) !important;
+  color-scheme: dark !important;
+}
+
+html[data-ag-cs-style][data-ag-cs-palette$="-dark"] [data-testid="sidecar-iframe-slot"] > iframe {
+  background-color: var(--sidebar, var(--background, #000000)) !important;
+  color-scheme: dark !important;
+}
+
+html[data-ag-cs-style] [data-testid="sidecar-iframe-slot"] > iframe[data-ag-cs-iframe-loading="1"] {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
 /* ── Thought Summary On-Demand Translation (Claude-Native Quiet Typography) ─ */
 @keyframes ag-cs-thought-spin {
   to {

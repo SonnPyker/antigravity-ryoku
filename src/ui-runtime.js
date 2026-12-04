@@ -77,7 +77,7 @@
       data-ag-cs-glass-search data-ag-cs-has-effort data-ag-cs-has-glyph data-ag-cs-has-hud-widgets
       data-ag-cs-has-periodic data-ag-cs-has-pin data-ag-cs-hint-kind data-ag-cs-home data-ag-cs-home-crab-tips
       data-ag-cs-home-ripple data-ag-cs-home-sheet data-ag-cs-host-theme data-ag-cs-hud-compact
-      data-ag-cs-i18n-ignore data-ag-cs-in-home data-ag-cs-inline-model-wrap data-ag-cs-lang
+      data-ag-cs-i18n-ignore data-ag-cs-iframe-loading data-ag-cs-in-home data-ag-cs-inline-model-wrap data-ag-cs-lang
       data-ag-cs-logo-ink data-ag-cs-native-ctx-ring data-ag-cs-palette data-ag-cs-periodic
       data-ag-cs-periodic-open data-ag-cs-pin-sidecar data-ag-cs-placeholder data-ag-cs-pt-key
       data-ag-cs-queued data-ag-cs-quota-actions data-ag-cs-quota-banner data-ag-cs-quota-body
@@ -3473,22 +3473,26 @@
         )
       )
     );
-    const cmdBoundaryRe = new RegExp(`\\b${target}\\b`, 'i');
-    const cmdPrefixRe = new RegExp(`^\\/?${target}\\b`, 'i');
+    const escapedTarget = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const cmdBoundaryRe = new RegExp(`\\b${escapedTarget}\\b`, 'i');
+    const cmdPrefixRe = new RegExp(`^\\/?(?:[a-z0-9._-]+:)?${escapedTarget}(?:\\s|$)`, 'i');
     for (const el of candidates) {
       if (!el || !el.isConnected) continue;
       if (typeof el.getAttribute === 'function' && el.getAttribute('aria-disabled') === 'true') continue;
       const labelEl = typeof el.querySelector === 'function' ? el.querySelector('[data-testid="menu-option-label"]') : null;
       let isTargetOption = false;
       if (labelEl) {
-        isTargetOption = cleanCompactCmd(getNonIconText(labelEl)) === target;
+        const cleanLabel = cleanCompactCmd(getNonIconText(labelEl));
+        isTargetOption = cleanLabel === target || cleanLabel.endsWith(`:${target}`);
       } else {
         const txt = getNonIconText(el).replace(/\s+/g, ' ').trim();
         if (!txt || txt.length > 220) continue;
         const descMatch =
           target === 'compact'
             ? /compact the conversation/i.test(txt)
-            : /side question|旁支|サイド質問|without interrupting/i.test(txt);
+            : target === 'btw'
+            ? /side question|旁支|サイド質問|without interrupting/i.test(txt)
+            : false;
         isTargetOption =
           cmdBoundaryRe.test(txt) &&
           (descMatch ||
@@ -3718,6 +3722,201 @@
       };
       scheduleTrackedTimer(runAttempt, delays[step++]);
       return { ok: true, reason: 'composer_btw' };
+    } catch {
+      return { ok: false, reason: 'error' };
+    }
+  }
+
+  function appendComposerSuffixText(ed, suffix) {
+    if (!ed || !ed.isConnected || !suffix) return false;
+    try {
+      ed.focus();
+      try {
+        if (typeof window !== 'undefined' && typeof window.getSelection === 'function' && typeof document.createRange === 'function') {
+          const sel = window.getSelection();
+          if (sel) {
+            const range = document.createRange();
+            const target = ed.lastElementChild || ed;
+            range.selectNodeContents(target);
+            range.collapse(false);
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+        }
+      } catch {}
+      const curTxt = getNonIconText(ed);
+      const payload = /\s$/.test(curTxt) ? suffix.trimStart() : suffix;
+      let inserted = false;
+      if (typeof document.execCommand === 'function') {
+        try {
+          inserted = Boolean(document.execCommand('insertText', false, payload));
+        } catch {}
+      }
+      if (!inserted && typeof InputEvent === 'function' && typeof ed.dispatchEvent === 'function') {
+        try {
+          ed.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, data: payload, inputType: 'insertText' }));
+          inserted = true;
+        } catch {}
+      }
+      if (!inserted && !ed.__lexicalEditor && typeof document.createTextNode === 'function') {
+        const target = ed.lastElementChild || ed;
+        target.appendChild(document.createTextNode(payload));
+        if (typeof InputEvent === 'function') {
+          try {
+            ed.dispatchEvent(new InputEvent('input', { bubbles: true, data: payload, inputType: 'insertText' }));
+          } catch {}
+        }
+        inserted = true;
+      }
+      return inserted;
+    } catch {
+      return false;
+    }
+  }
+
+  function triggerCreatePrSkill(scopeEl, opts = {}) {
+    let resolvedScope = scopeEl;
+    let resolvedOpts = opts;
+    if (
+      resolvedScope &&
+      resolvedScope.nodeType !== 1 &&
+      typeof resolvedScope.closest !== 'function' &&
+      typeof resolvedScope === 'object'
+    ) {
+      resolvedOpts = resolvedScope;
+      resolvedScope = resolvedOpts.scopeEl || null;
+    }
+    const rawSkill = String(resolvedOpts?.skillName || 'create-pr')
+      .trim()
+      .replace(/^\/+/, '');
+    const skillName = /^[a-z0-9][a-z0-9:_-]{0,63}$/i.test(rawSkill) ? rawSkill.toLowerCase() : 'create-pr';
+    const draft = Boolean(resolvedOpts?.draft);
+    const autoSend = resolvedOpts?.autoSend !== false;
+    const baseSlash = `/${skillName}`;
+    const fullCommand = draft ? `${baseSlash} --draft` : baseSlash;
+
+    const target = findPrimaryComposerTarget(resolvedScope, resolvedOpts?.conversationId || '');
+    const { card, ed } = target;
+    if (!ed) return { ok: false, reason: target.reason || 'composer_not_found' };
+    const inputBox =
+      card?.closest?.('[data-testid="agent-input-box"]') ||
+      ed.closest?.('[data-testid="agent-input-box"]') ||
+      document.querySelector('[data-testid="agent-input-box"]');
+
+    try {
+      const slashState = classifyComposerSlashState(ed);
+      if (slashState.state === 'draft') {
+        try {
+          ed.focus?.();
+        } catch {}
+        return { ok: false, action: 'draft_present', reason: 'draft_present' };
+      }
+      if (typeof window !== 'undefined' && typeof window.focus === 'function') {
+        try {
+          window.focus();
+        } catch {}
+      }
+      if (!clearComposerAndInsertSlashCommand(ed, baseSlash)) {
+        try {
+          ed.focus?.();
+        } catch {}
+        return { ok: false, action: 'insert_failed', reason: 'insert_failed' };
+      }
+
+      const scheduleTrackedTimer = (fn, delayMs) => {
+        const tid = setTimeout(() => {
+          submitSyncTimers.delete(tid);
+          fn();
+        }, delayMs);
+        submitSyncTimers.add(tid);
+      };
+
+      const matchesSkillCommand = () => {
+        if (!ed || !ed.isConnected) return false;
+        const rawTxt = normalizeComposerWhitespace(getNonIconText(ed)).toLowerCase();
+        if (findStandaloneSlashChip(ed, skillName)) {
+          return rawTxt === '' || rawTxt === skillName || rawTxt === baseSlash || rawTxt === '--draft' || rawTxt.includes(skillName);
+        }
+        return rawTxt === baseSlash || rawTxt === fullCommand || rawTxt.startsWith(`${baseSlash} `);
+      };
+
+      const submitDelays = [45, 110, 200, 320];
+      let submitStep = 0;
+      const attemptAutoSubmit = () => {
+        if (destroyed || !ed.isConnected) return;
+        if (quotaRetryComposing || ed._agCsComposing) return;
+        if (!matchesSkillCommand()) return;
+        const sendBtn = findComposerSendButton(inputBox);
+        if (sendBtn) {
+          try {
+            if (typeof sendBtn.click === 'function') sendBtn.click();
+            markUserSubmitted(ed);
+          } catch {}
+          return;
+        }
+        if (submitStep < submitDelays.length) {
+          scheduleTrackedTimer(attemptAutoSubmit, submitDelays[submitStep++]);
+          return;
+        }
+        if (matchesSkillCommand() && typeof ed.dispatchEvent === 'function') {
+          try {
+            const ev =
+              typeof KeyboardEvent === 'function'
+                ? new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true })
+                : { type: 'keydown', key: 'Enter', shiftKey: false, isComposing: false };
+            ed.dispatchEvent(ev);
+            markUserSubmitted(ed);
+          } catch {}
+        }
+      };
+
+      const finalizeAfterSlash = () => {
+        if (destroyed || !ed.isConnected) return;
+        if (draft) {
+          const curTxt = normalizeComposerWhitespace(getNonIconText(ed)).toLowerCase();
+          if (!curTxt.includes('--draft')) {
+            appendComposerSuffixText(ed, ' --draft');
+          }
+        }
+        if (!autoSend) {
+          try {
+            ed.focus?.();
+          } catch {}
+          return;
+        }
+        Promise.resolve().then(() => {
+          if (destroyed || !ed.isConnected) return;
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => {
+              if (!destroyed && ed.isConnected) attemptAutoSubmit();
+            });
+          } else {
+            scheduleTrackedTimer(attemptAutoSubmit, 20);
+          }
+        });
+      };
+
+      const menuDelays = [55, 95, 145, 210];
+      let menuStep = 0;
+      const runMenuAttempt = () => {
+        if (destroyed || !ed.isConnected) return;
+        if (tryAutoSelectSlashMenu(ed, skillName)) {
+          scheduleTrackedTimer(finalizeAfterSlash, 35);
+          return;
+        }
+        if (menuStep < menuDelays.length) {
+          scheduleTrackedTimer(runMenuAttempt, menuDelays[menuStep++]);
+        } else {
+          finalizeAfterSlash();
+        }
+      };
+      scheduleTrackedTimer(runMenuAttempt, menuDelays[menuStep++]);
+      return {
+        ok: true,
+        action: draft ? 'create_draft_pr' : 'create_pr',
+        command: fullCommand,
+        autoSend,
+      };
     } catch {
       return { ok: false, reason: 'error' };
     }
@@ -9644,6 +9843,90 @@
       detachConvoSyncIframe(iframe);
     }
     boundConvoSyncIframes.clear();
+  }
+
+  const veiledSidecarIframes = new Set();
+
+  function clearVeiledSidecarIframe(iframe) {
+    if (!iframe) return;
+    if (iframe._agCsVeilTimer) {
+      clearTimeout(iframe._agCsVeilTimer);
+      iframe._agCsVeilTimer = null;
+    }
+    if (iframe._agCsVeilRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(iframe._agCsVeilRaf);
+      iframe._agCsVeilRaf = 0;
+    }
+    if (iframe._agCsVeilLoadHandler && typeof iframe.removeEventListener === 'function') {
+      try {
+        iframe.removeEventListener('load', iframe._agCsVeilLoadHandler);
+      } catch {}
+    }
+    iframe._agCsVeilLoadHandler = null;
+    veiledSidecarIframes.delete(iframe);
+    try {
+      iframe.removeAttribute?.('data-ag-cs-iframe-loading');
+    } catch {}
+  }
+
+  function clearAllVeiledSidecarIframes() {
+    for (const iframe of Array.from(veiledSidecarIframes)) {
+      clearVeiledSidecarIframe(iframe);
+    }
+    veiledSidecarIframes.clear();
+  }
+
+  function veilNewSidecarIframe(iframe) {
+    if (destroyed || !iframe || iframe.nodeType !== 1) return;
+    if (String(iframe.tagName || '').toLowerCase() !== 'iframe') return;
+    if (typeof iframe.closest !== 'function' || !iframe.closest('[data-testid="sidecar-iframe-slot"]')) return;
+    if (iframe._agCsVeilLoadHandler || iframe._agCsVeilTimer) return;
+    try {
+      iframe.setAttribute('data-ag-cs-iframe-loading', '1');
+    } catch {
+      return;
+    }
+    veiledSidecarIframes.add(iframe);
+    const reveal = () => {
+      if (iframe._agCsVeilRaf) return;
+      if (typeof requestAnimationFrame === 'function' && !document.hidden) {
+        iframe._agCsVeilRaf = requestAnimationFrame(() => {
+          iframe._agCsVeilRaf = 0;
+          clearVeiledSidecarIframe(iframe);
+        });
+      } else {
+        clearVeiledSidecarIframe(iframe);
+      }
+    };
+    iframe._agCsVeilLoadHandler = reveal;
+    if (typeof iframe.addEventListener === 'function') {
+      iframe.addEventListener('load', reveal, { once: true });
+    }
+    iframe._agCsVeilTimer = setTimeout(() => {
+      clearVeiledSidecarIframe(iframe);
+    }, 600);
+  }
+
+  function veilAddedSidecarIframesInMutation(m) {
+    if (destroyed || !m || m.type !== 'childList' || !m.addedNodes || m.addedNodes.length === 0) return;
+    const targetEl = m.target && m.target.nodeType === 1 ? m.target : m.target?.parentElement;
+    if (targetEl && typeof targetEl.closest === 'function' && targetEl.closest('[data-testid="autoscroll-viewport"]')) {
+      return;
+    }
+    for (let i = 0; i < m.addedNodes.length; i += 1) {
+      const node = m.addedNodes[i];
+      if (!node || node.nodeType !== 1) continue;
+      const tag = String(node.tagName || '').toLowerCase();
+      if (tag === 'iframe') {
+        veilNewSidecarIframe(node);
+      } else if (node.getAttribute?.('data-testid') === 'sidecar-iframe-slot') {
+        const iframes = typeof node.querySelectorAll === 'function' ? node.querySelectorAll('iframe') : [];
+        for (let j = 0; j < iframes.length; j += 1) veilNewSidecarIframe(iframes[j]);
+      } else if (typeof node.querySelectorAll === 'function') {
+        const iframes = node.querySelectorAll('[data-testid="sidecar-iframe-slot"] > iframe');
+        for (let j = 0; j < iframes.length; j += 1) veilNewSidecarIframe(iframes[j]);
+      }
+    }
   }
 
   function releaseDockedStudioSlot({ keepHidden = false } = {}) {
@@ -18694,6 +18977,11 @@
   }
   const observer = new MutationObserver((mutations) => {
     if (destroyed || mutations.length === 0) return;
+    if (getEffectivePalette().endsWith('-dark')) {
+      for (let i = 0; i < mutations.length; i += 1) {
+        veilAddedSidecarIframesInMutation(mutations[i]);
+      }
+    }
     let hasRelevant = false;
     let hasNonCharData = false;
     let hasDockAttrOnly = false;
@@ -18790,6 +19078,7 @@
     cancelScheduledDockSync();
     cancelPendingEffortBadgeRaf();
     detachAllConvoSyncIframes();
+    clearAllVeiledSidecarIframes();
     cachedHostReduxStore = null;
     cachedHostReduxRootEl = null;
     cachedHostReduxProviderFiber = null;
@@ -19403,6 +19692,9 @@
     },
     fillBtwCommand(scopeEl, opts) {
       return fillBtwCommand(scopeEl, opts);
+    },
+    triggerCreatePrSkill(scopeEl, opts) {
+      return triggerCreatePrSkill(scopeEl, opts);
     },
     fillCompactCommand(scopeEl) {
       return fillCompactCommand(scopeEl);

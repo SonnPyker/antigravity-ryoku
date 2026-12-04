@@ -388,6 +388,13 @@
       background-color: var(--select-bg);
       color: var(--fg);
     }
+    :root[data-palette="claude"],
+    :root[data-palette="obsidian"],
+    :root[data-palette="claude-dark"],
+    :root[data-palette="obsidian-dark"],
+    :root[data-palette^="ryoku-"] {
+      background: var(--bg) !important;
+    }
     :root[data-palette="claude"] body,
     :root[data-palette="obsidian"] body,
     :root[data-palette="claude-dark"] body,
@@ -486,6 +493,7 @@
     }
     * { box-sizing: border-box; }
     html {
+      background: var(--bg);
       scrollbar-width: thin;
       scrollbar-color: var(--border-col) transparent;
     }
@@ -2933,6 +2941,235 @@
     .cd-env-tooltip-meta[hidden] {
       display: none !important;
     }
+    .cd-changes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cd-changes-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      padding: 2px 0;
+    }
+    .cd-changes-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .cd-changes-icon {
+      width: 16px;
+      height: 16px;
+      color: var(--muted-fg);
+      flex-shrink: 0;
+    }
+    .cd-changes-repo {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .cd-changes-diff {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .cd-changes-diff[hidden] {
+      display: none !important;
+    }
+    .cd-diff-add {
+      color: #16a34a;
+    }
+    .cd-diff-del {
+      color: #dc2626;
+    }
+    :root[data-theme="dark"] .cd-diff-add {
+      color: #4ade80;
+    }
+    :root[data-theme="dark"] .cd-diff-del {
+      color: #f87171;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .cd-diff-add {
+        color: #4ade80;
+      }
+      :root:not([data-theme="light"]) .cd-diff-del {
+        color: #f87171;
+      }
+    }
+    .cd-pr-split {
+      display: inline-flex;
+      align-items: stretch;
+      border-radius: 9px;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    :root[data-theme="dark"] .cd-pr-split {
+      border-color: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .cd-pr-split {
+        border-color: rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.08);
+      }
+    }
+    button.cd-pr-main-btn,
+    button.cd-pr-caret-btn {
+      appearance: none;
+      border: none;
+      border-radius: 0;
+      margin: 0;
+      min-height: 28px;
+      height: 28px;
+      background: transparent;
+      color: var(--fg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 130ms ease, color 130ms ease, opacity 130ms ease;
+    }
+    button.cd-pr-main-btn {
+      padding: 0 10px;
+      font-size: 12.5px;
+      font-weight: 550;
+      white-space: nowrap;
+    }
+    button.cd-pr-caret-btn {
+      width: 24px;
+      padding: 0;
+      color: var(--muted-fg);
+    }
+    button.cd-pr-main-btn:hover:not(:disabled),
+    button.cd-pr-caret-btn:hover:not(:disabled),
+    button.cd-pr-caret-btn.is-menu-open {
+      background: var(--control-hover);
+      color: var(--fg);
+    }
+    button.cd-pr-main-btn:disabled,
+    button.cd-pr-caret-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .cd-pr-split-sep {
+      width: 1px;
+      align-self: stretch;
+      margin: 5px 0;
+      background: rgba(15, 23, 42, 0.14);
+      flex-shrink: 0;
+    }
+    :root[data-theme="dark"] .cd-pr-split-sep {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .cd-pr-split-sep {
+        background: rgba(255, 255, 255, 0.14);
+      }
+    }
+    .cd-pr-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+      margin: 0 -8px;
+      padding: 2px 4px 2px 0;
+    }
+    .cd-pr-card[hidden] {
+      display: none !important;
+    }
+    button.cd-pr-link-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+      padding: 5px 8px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--fg);
+      text-align: left;
+      cursor: pointer;
+      transition: background 130ms ease;
+    }
+    button.cd-pr-link-btn:hover {
+      background: var(--control-hover);
+    }
+    .cd-pr-icon {
+      width: 15px;
+      height: 15px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      color: #a855f7;
+    }
+    .cd-pr-icon.is-open {
+      color: #22c55e;
+    }
+    .cd-pr-icon.is-draft {
+      color: var(--muted-fg);
+    }
+    .cd-pr-icon.is-merged {
+      color: #a855f7;
+    }
+    .cd-pr-icon.is-closed {
+      color: #ef4444;
+    }
+    .cd-pr-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      flex: 1;
+    }
+    .cd-pr-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cd-pr-sub {
+      font-size: 12px;
+      color: var(--muted-fg);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cd-pr-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    :root[data-sidebar-compact] button.cd-pr-main-btn {
+      min-height: 25px;
+      height: 25px;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+    :root[data-sidebar-compact] button.cd-pr-caret-btn {
+      min-height: 25px;
+      height: 25px;
+      width: 22px;
+    }
     .cd-ctx-hero {
       display: flex;
       align-items: baseline;
@@ -3749,6 +3986,48 @@
           <div class="cd-env-tooltip-title" id="cd-env-tooltip-title">Branch</div>
           <div class="cd-env-tooltip-value" id="cd-env-tooltip-value"></div>
           <div class="cd-env-tooltip-meta" id="cd-env-tooltip-meta" hidden></div>
+        </div>
+      </div>
+
+      <div class="cd-section" id="cd-changes-section" hidden>
+        <div class="cd-section-head">
+          <span class="cd-heading" id="cd-changes-heading">Changes</span>
+        </div>
+        <div class="cd-changes-list">
+          <div class="cd-changes-row">
+            <div class="cd-changes-left" id="cd-changes-left">
+              <svg class="cd-changes-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M12 7.5v5"/><path d="M9.5 10h5"/><path d="M9.5 16h5"/></svg>
+              <span class="cd-changes-repo" id="cd-changes-repo"></span>
+              <span class="cd-changes-diff" id="cd-changes-diff" hidden>
+                <span class="cd-diff-add" id="cd-diff-add"></span>
+                <span class="cd-diff-del" id="cd-diff-del"></span>
+              </span>
+            </div>
+            <div class="cd-pr-split" id="cd-pr-split">
+              <button type="button" class="cd-pr-main-btn" id="btn-create-pr">Create PR</button>
+              <span class="cd-pr-split-sep" aria-hidden="true"></span>
+              <button type="button" class="cd-pr-caret-btn" id="btn-create-pr-menu" aria-haspopup="menu" aria-expanded="false" title="PR options">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="cd-pr-card" id="cd-pr-card" hidden>
+            <button type="button" class="cd-pr-link-btn" id="cd-pr-link-btn">
+              <svg class="cd-pr-icon" id="cd-pr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+              <span class="cd-pr-meta">
+                <span class="cd-pr-title" id="cd-pr-title"></span>
+                <span class="cd-pr-sub" id="cd-pr-sub"></span>
+              </span>
+            </button>
+            <div class="cd-pr-actions">
+              <button type="button" class="cd-icon-btn" id="btn-pr-copy" title="Copy PR URL">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <button type="button" class="cd-icon-btn" id="btn-pr-more" aria-haspopup="menu" aria-expanded="false" title="More PR actions">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -5785,7 +6064,7 @@
       if (typeof overrideBg === 'string' && overrideBg.trim()) {
         lastHostThemeBg = overrideBg.trim();
       }
-      const palette = currentConfig?.palette || '';
+      const palette = currentConfig?.palette || document.documentElement?.getAttribute?.('data-palette') || '';
       if (isExplicitDarkPalette(palette)) {
         document.documentElement.setAttribute('data-palette', palette);
         document.documentElement.setAttribute('data-theme', 'dark');
@@ -9647,6 +9926,25 @@
           menuOpenTerminal: 'Open in terminal',
           copiedBranch: 'Branch name copied',
           actionFail: 'Could not run action',
+          changesHeading: 'Changes',
+          createPrBtn: 'Create PR',
+          createPrTip: 'Send /create-pr to chat',
+          createPrMenuTip: 'PR options',
+          menuCreatePr: 'Create PR (/create-pr)',
+          menuCreateDraftPr: 'Create draft PR (/create-pr --draft)',
+          menuFillCreatePr: 'Fill /create-pr in chat',
+          menuOpenPr: (n) => `Open PR #${n} on GitHub`,
+          menuCopyPrUrl: 'Copy PR URL',
+          copiedPrUrl: 'PR URL copied',
+          prSending: 'Sending…',
+          prSentToast: 'Sent /create-pr to chat',
+          prDraftSentToast: 'Sent /create-pr --draft to chat',
+          prFilledToast: 'Filled /create-pr in chat',
+          prDraftPresentToast: 'Composer has unsent text — clear it first',
+          prFailedToast: 'Could not send /create-pr to chat',
+          prDraftTag: 'Draft',
+          prMergedTag: 'Merged',
+          prClosedTag: 'Closed',
           ctxHeading: 'Context',
           usedPct: (p) => `${p}% used`,
           freeSpace: 'Free space',
@@ -9697,6 +9995,25 @@
           menuOpenTerminal: 'ターミナルで開く',
           copiedBranch: 'ブランチ名をコピーしました',
           actionFail: '操作を実行できませんでした',
+          changesHeading: '変更',
+          createPrBtn: 'PR を作成',
+          createPrTip: 'チャットに /create-pr を送信',
+          createPrMenuTip: 'PR オプション',
+          menuCreatePr: 'PR を作成 (/create-pr)',
+          menuCreateDraftPr: 'ドラフト PR を作成 (/create-pr --draft)',
+          menuFillCreatePr: '入力欄に /create-pr を記入のみ',
+          menuOpenPr: (n) => `GitHub で PR #${n} を開く`,
+          menuCopyPrUrl: 'PR の URL をコピー',
+          copiedPrUrl: 'PR の URL をコピーしました',
+          prSending: '送信中…',
+          prSentToast: 'チャットに /create-pr を送信しました',
+          prDraftSentToast: 'チャットに /create-pr --draft を送信しました',
+          prFilledToast: '入力欄に /create-pr を記入しました',
+          prDraftPresentToast: '入力欄に下書きがあるため送信を中止しました',
+          prFailedToast: '/create-pr をチャットへ送信できませんでした',
+          prDraftTag: 'Draft',
+          prMergedTag: 'Merged',
+          prClosedTag: 'Closed',
           ctxHeading: 'コンテキスト',
           usedPct: (p) => `${p}% 使用`,
           freeSpace: '空き容量',
@@ -9747,6 +10064,25 @@
         menuOpenTerminal: isTrad ? '在終端機中開啟' : '在终端中打开',
         copiedBranch: isTrad ? '分支名稱已複製' : '分支名已复制',
         actionFail: isTrad ? '無法執行此操作' : '无法执行此操作',
+        changesHeading: isTrad ? '變更' : '更改',
+        createPrBtn: isTrad ? '建立 PR' : '创建 PR',
+        createPrTip: isTrad ? '自動填入並傳送 /create-pr 技能' : '自动填入并发送 /create-pr 技能',
+        createPrMenuTip: isTrad ? 'PR 選項' : 'PR 选项',
+        menuCreatePr: isTrad ? '建立 PR (/create-pr)' : '创建 PR (/create-pr)',
+        menuCreateDraftPr: isTrad ? '建立草稿 PR (/create-pr --draft)' : '创建草稿 PR (/create-pr --draft)',
+        menuFillCreatePr: isTrad ? '僅填入 /create-pr 到輸入框' : '仅填入 /create-pr 到输入框',
+        menuOpenPr: (n) => (isTrad ? `在 GitHub 開啟 PR #${n}` : `在 GitHub 打开 PR #${n}`),
+        menuCopyPrUrl: isTrad ? '複製 PR 連結' : '复制 PR 链接',
+        copiedPrUrl: isTrad ? '已複製 PR 連結' : '已复制 PR 链接',
+        prSending: isTrad ? '傳送中…' : '发送中…',
+        prSentToast: isTrad ? '已傳送 /create-pr 到對話' : '已发送 /create-pr 到对话',
+        prDraftSentToast: isTrad ? '已傳送 /create-pr --draft 到對話' : '已发送 /create-pr --draft 到对话',
+        prFilledToast: isTrad ? '已將 /create-pr 填入輸入框' : '已将 /create-pr 填入输入框',
+        prDraftPresentToast: isTrad ? '輸入框已有未傳送草稿，請先清空' : '输入框已有未发送草稿，请先清空',
+        prFailedToast: isTrad ? '無法將 /create-pr 傳送到對話' : '无法将 /create-pr 发送到对话',
+        prDraftTag: isTrad ? '草稿' : '草稿',
+        prMergedTag: isTrad ? '已合併' : '已合并',
+        prClosedTag: isTrad ? '已關閉' : '已关闭',
         ctxHeading: isTrad ? '上下文' : '上下文',
         usedPct: (p) => (isTrad ? `已用 ${p}%` : `已用 ${p}%`),
         freeSpace: isTrad ? '剩餘空間' : '剩余空间',
@@ -9907,6 +10243,10 @@
       document.getElementById('cd-env-ws-row')?.setAttribute('aria-expanded', 'false');
       document.getElementById('cd-env-branch-btn')?.classList.remove('is-menu-open');
       document.getElementById('cd-env-branch-btn')?.setAttribute('aria-expanded', 'false');
+      document.getElementById('btn-create-pr-menu')?.classList.remove('is-menu-open');
+      document.getElementById('btn-create-pr-menu')?.setAttribute('aria-expanded', 'false');
+      document.getElementById('btn-pr-more')?.classList.remove('is-menu-open');
+      document.getElementById('btn-pr-more')?.setAttribute('aria-expanded', 'false');
       envPopoverKind = '';
       envPopoverAnchor = null;
       if (restoreFocus && prevAnchor && prevAnchor.isConnected && typeof prevAnchor.focus === 'function') {
@@ -9956,6 +10296,61 @@
         }
       } catch {
         showToast(failMsg || 'Action failed');
+      }
+    }
+
+    let prTriggerBusy = false;
+
+    async function triggerCreatePrAction({ draft = false, autoSend = true } = {}) {
+      if (isConversationUnbound || prTriggerBusy) return;
+      const lang = currentConfig?.language || 'en';
+      const ic = getInspectorCopy(lang);
+      const targetConvoId = String(activeConversationId || inspectorState?.conversationId || '').trim();
+      const btn = document.getElementById('btn-create-pr');
+      const caret = document.getElementById('btn-create-pr-menu');
+      prTriggerBusy = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = ic.prSending;
+      }
+      if (caret) caret.disabled = true;
+      try {
+        const res = await apiFetch('/api/pr/create', {
+          body: JSON.stringify({
+            conversationId: targetConvoId,
+            draft: Boolean(draft),
+            skillName: 'create-pr',
+            autoSend: autoSend !== false,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) {
+          const reason = String(data?.reason || data?.action || '').trim();
+          if (reason === 'draft_present') {
+            showToast(ic.prDraftPresentToast, 'err');
+          } else {
+            showToast(ic.prFailedToast, 'err');
+          }
+          return;
+        }
+        if (autoSend === false) {
+          showToast(ic.prFilledToast);
+        } else {
+          showToast(draft ? ic.prDraftSentToast : ic.prSentToast);
+        }
+        setTimeout(() => {
+          loadConversationInspector({ forceRefresh: true }).catch(() => {});
+        }, 1200);
+      } catch {
+        showToast(ic.prFailedToast, 'err');
+      } finally {
+        prTriggerBusy = false;
+        const latestIc = getInspectorCopy(currentConfig?.language || 'en');
+        if (btn) {
+          btn.disabled = isConversationUnbound;
+          btn.textContent = latestIc.createPrBtn;
+        }
+        if (caret) caret.disabled = isConversationUnbound;
       }
     }
 
@@ -10060,6 +10455,24 @@
             pop.appendChild(row);
           }
         }
+      } else if (kind === 'pr') {
+        const pr = inspectorState?.changes?.pr || null;
+        addItem(ic.menuCreatePr, () => triggerCreatePrAction({ draft: false, autoSend: true }));
+        addItem(ic.menuCreateDraftPr, () => triggerCreatePrAction({ draft: true, autoSend: true }));
+        addSep();
+        addItem(ic.menuFillCreatePr, () => triggerCreatePrAction({ draft: false, autoSend: false }));
+        if (pr?.url) {
+          addSep();
+          addItem(ic.menuOpenPr(pr.number), () => runEnvAction({ action: 'open-pr', url: pr.url }, ic.actionFail, menuConvoId));
+          addItem(ic.menuCopyPrUrl, () => copyEnvText(pr.url, ic.copiedPrUrl));
+        }
+      } else if (kind === 'pr-card') {
+        const pr = inspectorState?.changes?.pr || null;
+        if (!pr?.url) return;
+        addItem(ic.menuOpenPr(pr.number), () => runEnvAction({ action: 'open-pr', url: pr.url }, ic.actionFail, menuConvoId));
+        addItem(ic.menuCopyPrUrl, () => copyEnvText(pr.url, ic.copiedPrUrl));
+        addSep();
+        addItem(ic.menuCreatePr, () => triggerCreatePrAction({ draft: false, autoSend: true }));
       } else {
         return;
       }
@@ -10159,6 +10572,90 @@
           hideBranchTooltip();
           if (envPopoverKind === 'branch') closeEnvPopover();
         }
+      }
+
+      // Changes & Create PR section (Claude Desktop-style)
+      const changesSection = document.getElementById('cd-changes-section');
+      const changesRepoEl = document.getElementById('cd-changes-repo');
+      const changesDiffEl = document.getElementById('cd-changes-diff');
+      const diffAddEl = document.getElementById('cd-diff-add');
+      const diffDelEl = document.getElementById('cd-diff-del');
+      const createPrBtn = document.getElementById('btn-create-pr');
+      const createPrMenuBtn = document.getElementById('btn-create-pr-menu');
+      const prCardEl = document.getElementById('cd-pr-card');
+      const prLinkBtn = document.getElementById('cd-pr-link-btn');
+      const prIconEl = document.getElementById('cd-pr-icon');
+      const prTitleEl = document.getElementById('cd-pr-title');
+      const prSubEl = document.getElementById('cd-pr-sub');
+      const prCopyBtn = document.getElementById('btn-pr-copy');
+      const prMoreBtn = document.getElementById('btn-pr-more');
+      const changes = data?.changes || null;
+      const showChanges = Boolean(env.workspaceName && (changes ? changes.isGitRepo : env.branch));
+
+      setText('cd-changes-heading', ic.changesHeading);
+      if (createPrBtn) {
+        if (!prTriggerBusy) createPrBtn.textContent = ic.createPrBtn;
+        createPrBtn.title = ic.createPrTip;
+        createPrBtn.disabled = isConversationUnbound || prTriggerBusy;
+      }
+      if (createPrMenuBtn) {
+        createPrMenuBtn.title = ic.createPrMenuTip;
+        createPrMenuBtn.disabled = isConversationUnbound || prTriggerBusy;
+      }
+      if (changesSection) {
+        changesSection.hidden = !showChanges;
+      }
+      if (showChanges) {
+        if (changesRepoEl) {
+          changesRepoEl.textContent = env.workspaceName || '';
+          changesRepoEl.title = env.fullPath || env.workspaceName || '';
+        }
+        const addCount = Math.max(0, Number(changes?.additions || 0) || 0);
+        const delCount = Math.max(0, Number(changes?.deletions || 0) || 0);
+        if (changesDiffEl && diffAddEl && diffDelEl) {
+          if (addCount > 0 || delCount > 0) {
+            changesDiffEl.hidden = false;
+            diffAddEl.textContent = `+${addCount.toLocaleString()}`;
+            diffDelEl.textContent = `−${delCount.toLocaleString()}`;
+          } else {
+            changesDiffEl.hidden = true;
+            diffAddEl.textContent = '';
+            diffDelEl.textContent = '';
+          }
+        }
+        const pr = changes?.pr && changes.pr.number ? changes.pr : null;
+        if (prCardEl) {
+          if (pr) {
+            prCardEl.hidden = false;
+            if (prTitleEl) prTitleEl.textContent = pr.title || `#${pr.number}`;
+            if (prSubEl) {
+              const stateTag =
+                pr.state === 'MERGED'
+                  ? ` · ${ic.prMergedTag}`
+                  : pr.state === 'CLOSED'
+                  ? ` · ${ic.prClosedTag}`
+                  : pr.isDraft
+                  ? ` · ${ic.prDraftTag}`
+                  : '';
+              prSubEl.textContent = `#${pr.number}${stateTag}`;
+            }
+            if (prLinkBtn) prLinkBtn.title = pr.title ? `${pr.title} (#${pr.number})` : `#${pr.number}`;
+            if (prIconEl) {
+              prIconEl.classList.remove('is-open', 'is-draft', 'is-merged', 'is-closed');
+              if (pr.state === 'MERGED') prIconEl.classList.add('is-merged');
+              else if (pr.state === 'CLOSED') prIconEl.classList.add('is-closed');
+              else if (pr.isDraft) prIconEl.classList.add('is-draft');
+              else prIconEl.classList.add('is-open');
+            }
+            if (prCopyBtn) prCopyBtn.title = ic.menuCopyPrUrl;
+            if (prMoreBtn) prMoreBtn.title = ic.createPrMenuTip;
+          } else {
+            prCardEl.hidden = true;
+            if (envPopoverKind === 'pr-card') closeEnvPopover();
+          }
+        }
+      } else if (envPopoverKind === 'pr' || envPopoverKind === 'pr-card') {
+        closeEnvPopover();
       }
 
       // Context breakdown
@@ -10375,17 +10872,17 @@
     let inspectorReqSeq = 0;
     let inspectorInFlight = null;
 
-    async function loadConversationInspector() {
+    async function loadConversationInspector({ forceRefresh = false } = {}) {
       if (isConversationUnbound) return;
       const reqConvoId = activeConversationId;
-      if (inspectorInFlight && inspectorInFlight.convoId === reqConvoId) {
+      if (!forceRefresh && inspectorInFlight && inspectorInFlight.convoId === reqConvoId) {
         return inspectorInFlight.promise;
       }
       const reqSeq = ++inspectorReqSeq;
       const run = (async () => {
         try {
           const res = await apiFetch('/api/conversation-inspector', {
-            body: JSON.stringify({ conversationId: reqConvoId }),
+            body: JSON.stringify({ conversationId: reqConvoId, forceRefresh: Boolean(forceRefresh) }),
           });
           if (!res.ok) return;
           const data = await res.json();
@@ -10406,8 +10903,35 @@
     }
 
     document.getElementById('btn-inspector-refresh')?.addEventListener('click', () => {
-      void loadConversationInspector();
+      void loadConversationInspector({ forceRefresh: true });
       void loadLiveTasks();
+    });
+    document.getElementById('btn-create-pr')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeEnvPopover();
+      void triggerCreatePrAction({ draft: false, autoSend: true });
+    });
+    document.getElementById('btn-create-pr-menu')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openEnvPopover('pr', e.currentTarget);
+    });
+    document.getElementById('cd-pr-link-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const prUrl = inspectorState?.changes?.pr?.url || '';
+      if (!prUrl) return;
+      const ic = getInspectorCopy(currentConfig?.language || 'en');
+      void runEnvAction({ action: 'open-pr', url: prUrl }, ic.actionFail, activeConversationId);
+    });
+    document.getElementById('btn-pr-copy')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const prUrl = inspectorState?.changes?.pr?.url || '';
+      if (!prUrl) return;
+      const ic = getInspectorCopy(currentConfig?.language || 'en');
+      void copyEnvText(prUrl, ic.copiedPrUrl);
+    });
+    document.getElementById('btn-pr-more')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openEnvPopover('pr-card', e.currentTarget);
     });
     document.getElementById('cd-env-ws-row')?.addEventListener('click', (e) => {
       e.stopPropagation();

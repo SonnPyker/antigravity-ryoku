@@ -464,6 +464,39 @@ async function openSideQuestionInHost(data = {}, { cdpClient = cdp } = {}) {
   return lastResult;
 }
 
+async function triggerCreatePrInHost(data = {}, { cdpClient = cdp } = {}) {
+  const rawSkill = String(data?.skillName || 'create-pr')
+    .trim()
+    .replace(/^\/+/, '');
+  const skillName = /^[a-z0-9][a-z0-9:_-]{0,63}$/i.test(rawSkill) ? rawSkill.toLowerCase() : 'create-pr';
+  const payload = {
+    conversationId: String(data?.conversationId || '').trim(),
+    draft: Boolean(data?.draft),
+    skillName,
+    autoSend: data?.autoSend !== false,
+  };
+  const candidates = await collectSortedCdpCandidates(cdpClient, payload.conversationId);
+  let lastResult = { ok: false, status: 'cdp_unavailable' };
+  for (const { page: p } of candidates) {
+    let sess = null;
+    try {
+      sess = await cdpClient.CdpSession.connect(p.webSocketDebuggerUrl);
+      const expr = `(() => { const api = window.__agClaudeStudio || window.__agClaudeStyle; return (api && typeof api.triggerCreatePrSkill === "function") ? api.triggerCreatePrSkill(${JSON.stringify(payload)}) : { ok: false, status: "not_injected" }; })()`;
+      const res = await sess.evaluate(expr, false);
+      if (res && res.ok) return res;
+      if (res) {
+        lastResult = res;
+        if (!shouldContinueSideQuestionSearch(res)) return res;
+      }
+    } catch {
+      // try next window
+    } finally {
+      sess?.close();
+    }
+  }
+  return lastResult;
+}
+
 function parseSemver(raw) {
   const clean = String(raw || '').trim().replace(/^v/i, '').split('+')[0];
   if (!clean) return null;
@@ -2699,6 +2732,160 @@ function getCachedWorkspaceGitMeta(workspaceDir, wsMeta = null) {
   return value;
 }
 
+const WORKSPACE_CHANGES_CACHE_TTL_MS = 4000;
+const WORKSPACE_PR_CACHE_TTL_MS = 15000;
+const workspaceChangesCache = new Map();
+const workspacePrCache = new Map();
+
+function parseGitNumstat(raw) {
+  let additions = 0;
+  let deletions = 0;
+  const lines = String(raw || '').split(/\r?\n/);
+  for (const line of lines) {
+    if (!line) continue;
+    const parts = line.split('\t');
+    if (parts.length < 2) continue;
+    const add = Number.parseInt(parts[0], 10);
+    const del = Number.parseInt(parts[1], 10);
+    if (Number.isFinite(add) && add > 0) additions += add;
+    if (Number.isFinite(del) && del > 0) deletions += del;
+  }
+  return { additions, deletions };
+}
+
+function execFileStdoutAsync(cmd, args, cwd, timeoutMs = 2500, execFileFn = execFile) {
+  return new Promise((resolveDone) => {
+    try {
+      execFileFn(
+        cmd,
+        args,
+        { cwd, env: buildSafeChildEnv(), encoding: 'utf8', timeout: timeoutMs, windowsHide: true },
+        (err, stdout) => {
+          if (err) {
+            resolveDone({ ok: false, stdout: '' });
+            return;
+          }
+          resolveDone({ ok: true, stdout: String(stdout || '') });
+        }
+      );
+    } catch {
+      resolveDone({ ok: false, stdout: '' });
+    }
+  });
+}
+
+async function inspectWorkspacePrAsync(workspaceDir, branch, { forceRefresh = false, execFileFn = execFile } = {}) {
+  const dir = String(workspaceDir || '').trim();
+  const br = String(branch || '').trim();
+  if (!dir || !br) return null;
+  const cacheKey = `${dir}\0${br}`;
+  const now = Date.now();
+  if (!forceRefresh) {
+    const hit = workspacePrCache.get(cacheKey);
+    if (hit && now - hit.at < WORKSPACE_PR_CACHE_TTL_MS) {
+      return hit.value;
+    }
+  }
+  const res = await execFileStdoutAsync(
+    'gh',
+    ['pr', 'view', '--json', 'number,title,url,state,isDraft'],
+    dir,
+    2500,
+    execFileFn
+  );
+  let pr = null;
+  if (res.ok && res.stdout.trim()) {
+    try {
+      const parsed = JSON.parse(res.stdout);
+      const num = Number(parsed?.number || 0);
+      const url = String(parsed?.url || '').trim();
+      if (num > 0 && /^https?:\/\//i.test(url)) {
+        pr = {
+          number: num,
+          title: String(parsed?.title || '').trim(),
+          url,
+          state: String(parsed?.state || 'OPEN').toUpperCase(),
+          isDraft: Boolean(parsed?.isDraft),
+        };
+      }
+    } catch {}
+  }
+  workspacePrCache.set(cacheKey, { at: Date.now(), value: pr });
+  if (workspacePrCache.size > 48) {
+    const oldest = workspacePrCache.keys().next().value;
+    if (oldest !== undefined) workspacePrCache.delete(oldest);
+  }
+  return pr;
+}
+
+async function inspectWorkspaceChangesAsync(
+  workspaceDir,
+  { branch = '', forceRefresh = false, execFileFn = execFile } = {}
+) {
+  const empty = {
+    isGitRepo: false,
+    additions: 0,
+    deletions: 0,
+    changedFiles: 0,
+    hasChanges: false,
+    pr: null,
+  };
+  const dir = String(workspaceDir || '').trim();
+  if (!dir) return empty;
+  try {
+    if (!statSync(dir).isDirectory()) return empty;
+  } catch {
+    return empty;
+  }
+  const now = Date.now();
+  const diffKey = `${dir}\0${String(branch || '').trim()}`;
+  let diffStats = null;
+  if (!forceRefresh) {
+    const hit = workspaceChangesCache.get(diffKey);
+    if (hit && now - hit.at < WORKSPACE_CHANGES_CACHE_TTL_MS) {
+      diffStats = hit.value;
+    }
+  }
+  const prPromise = inspectWorkspacePrAsync(dir, branch, { forceRefresh, execFileFn }).catch(() => null);
+  if (!diffStats) {
+    const [topRes, statusRes, diffHeadRes] = await Promise.all([
+      execFileStdoutAsync('git', ['rev-parse', '--is-inside-work-tree'], dir, 2000, execFileFn),
+      execFileStdoutAsync('git', ['status', '--porcelain'], dir, 2500, execFileFn),
+      execFileStdoutAsync('git', ['diff', '--numstat', 'HEAD'], dir, 2500, execFileFn),
+    ]);
+    if (!topRes.ok || topRes.stdout.trim() !== 'true') {
+      diffStats = { isGitRepo: false, additions: 0, deletions: 0, changedFiles: 0, hasChanges: false };
+    } else {
+      let numstatRaw = diffHeadRes.ok ? diffHeadRes.stdout : '';
+      if (!diffHeadRes.ok) {
+        const cachedRes = await execFileStdoutAsync('git', ['diff', '--numstat', '--cached'], dir, 2000, execFileFn);
+        if (cachedRes.ok) numstatRaw = cachedRes.stdout;
+      }
+      const { additions, deletions } = parseGitNumstat(numstatRaw);
+      const changedFiles = statusRes.ok
+        ? statusRes.stdout
+            .split(/\r?\n/)
+            .map((l) => l.trimEnd())
+            .filter(Boolean).length
+        : 0;
+      diffStats = {
+        isGitRepo: true,
+        additions,
+        deletions,
+        changedFiles,
+        hasChanges: additions > 0 || deletions > 0 || changedFiles > 0,
+      };
+    }
+    workspaceChangesCache.set(diffKey, { at: Date.now(), value: diffStats });
+    if (workspaceChangesCache.size > 48) {
+      const oldest = workspaceChangesCache.keys().next().value;
+      if (oldest !== undefined) workspaceChangesCache.delete(oldest);
+    }
+  }
+  const pr = diffStats.isGitRepo ? await prPromise : null;
+  return { ...diffStats, pr };
+}
+
 function resolveAppDataDir(customDir) {
   if (customDir) return resolve(String(customDir));
   return join(homedir(), '.gemini', 'antigravity');
@@ -3000,11 +3187,13 @@ function extractContextBreakdownFromGm(gmList) {
 
 async function getConversationInspectorApi({
   conversationId = '',
+  forceRefresh = false,
   env = process.env,
   fetchFn = typeof fetch === 'function' ? fetch : null,
   appDataDir = resolveAppDataDir(),
   configDir = resolveUserConfigDir(),
   allowCdpActiveLookup = fetchFn === fetch,
+  allowChangesLookup = fetchFn === fetch,
 } = {}) {
   let targetId = String(conversationId || '').trim();
   let summary = null;
@@ -3122,6 +3311,21 @@ async function getConversationInspectorApi({
   const { connectors, mcpTools } = scanMcpAndConnectors(appDataDir, configDir);
   const { skills, rules } = scanSkillsAndRules(configDir, fullPath);
   const outputs = scanConversationOutputs(appDataDir, targetId);
+  const effectiveGitDir = gitMeta.worktreePath || fullPath;
+  const changes =
+    allowChangesLookup && effectiveGitDir
+      ? await inspectWorkspaceChangesAsync(effectiveGitDir, {
+          branch: gitMeta.branch,
+          forceRefresh: Boolean(forceRefresh),
+        })
+      : {
+          isGitRepo: Boolean(gitMeta.branch),
+          additions: 0,
+          deletions: 0,
+          changedFiles: 0,
+          hasChanges: false,
+          pr: null,
+        };
 
   return {
     ok: true,
@@ -3130,6 +3334,7 @@ async function getConversationInspectorApi({
     title: String(summary?.annotations?.title || summary?.summary || '').trim(),
     stepCount: Number(summary?.stepCount || 0),
     environment,
+    changes,
     context: context || {
       available: false,
       modelName: '',
@@ -3336,6 +3541,36 @@ async function performEnvironmentActionApi(
     }
     const launcher = win ? 'explorer.exe' : platform === 'darwin' ? '/usr/bin/open' : 'xdg-open';
     return spawnDetachedSafe(launcher, [norm.url], { windowsHide: false }, spawnFn);
+  }
+
+  if (action === 'open-pr') {
+    const rawUrl = String(data?.url || '').trim();
+    let parsed = null;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {}
+    if (!parsed || (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')) {
+      return { ok: false, error: 'invalid_url' };
+    }
+    const cleanPrPath = parsed.pathname.replace(/\/+$/, '');
+    const prMatch = cleanPrPath.match(/^(\/[^/]+\/[^/]+?)(?:\/-\/merge_requests|\/pull)\/(\d+)$/i);
+    if (!prMatch) {
+      return { ok: false, error: 'invalid_url' };
+    }
+    const repoPrefix = `${parsed.origin}${prMatch[1]}`.toLowerCase();
+    let urlAllow = null;
+    if (Array.isArray(allowedUrls)) {
+      urlAllow = new Set(allowedUrls.map((u) => normalizeGitRemoteToWebUrl(u).url.toLowerCase()).filter(Boolean));
+    } else {
+      const known = await collectKnownWorkspaceAllowlist({ env, fetchFn });
+      urlAllow = known.urls;
+    }
+    if (!urlAllow.has(repoPrefix)) {
+      return { ok: false, error: 'url_not_allowed' };
+    }
+    const safeUrl = `${parsed.origin}${cleanPrPath}`;
+    const launcher = win ? 'explorer.exe' : platform === 'darwin' ? '/usr/bin/open' : 'xdg-open';
+    return spawnDetachedSafe(launcher, [safeUrl], { windowsHide: false }, spawnFn);
   }
 
   if (action !== 'reveal' && action !== 'terminal') {
@@ -3770,8 +4005,12 @@ function registerStudioApis(app, ResponseClass = globalThis.Response) {
     })
   );
   api('/api/side-question/open', async (data) => openSideQuestionInHost(data));
+  api('/api/pr/create', async (data) => triggerCreatePrInHost(data));
   api('/api/conversation-inspector', async (data) => {
-    return getConversationInspectorApi({ conversationId: String(data?.conversationId || '').trim() });
+    return getConversationInspectorApi({
+      conversationId: String(data?.conversationId || '').trim(),
+      forceRefresh: Boolean(data?.forceRefresh),
+    });
   });
   api('/api/open-file', async (data) => openInspectorFileApi(data));
   api('/api/env/action', async (data) => performEnvironmentActionApi(data));
@@ -3792,6 +4031,39 @@ function registerStudioApis(app, ResponseClass = globalThis.Response) {
   });
 }
 
+const STUDIO_BOOTSTRAP_PALETTES = Object.freeze({
+  'ryoku-amaterasu-dark': { theme: 'dark', bg: '#000000' },
+  'ryoku-void-dark': { theme: 'dark', bg: '#05110a' },
+  'ryoku-fedora-dark': { theme: 'dark', bg: '#030f19' },
+  'ryoku-nixos-dark': { theme: 'dark', bg: '#0b0c1b' },
+  'claude-dark': { theme: 'dark', bg: '#1f1f1f' },
+  'obsidian-dark': { theme: 'dark', bg: '#13161d' },
+  claude: { theme: 'light', bg: '#fafafa' },
+  obsidian: { theme: 'light', bg: '#f7f9ff' },
+});
+
+function renderStudioIndexHtml(rawHtml, config) {
+  let html = typeof rawHtml === 'string' ? rawHtml : '';
+  const palette = typeof config?.palette === 'string' ? config.palette.trim() : '';
+  const spec = Object.prototype.hasOwnProperty.call(STUDIO_BOOTSTRAP_PALETTES, palette)
+    ? STUDIO_BOOTSTRAP_PALETTES[palette]
+    : null;
+  if (!spec) return html;
+  html = html.replace(
+    /<html\b([^>]*)>/i,
+    (_match, attrs) => `<html${attrs} data-palette="${palette}" data-theme="${spec.theme}">`
+  );
+  const ssrHead =
+    `<meta name="color-scheme" content="${spec.theme}" />\n` +
+    `  <style id="ag-cs-ssr-theme">html[data-palette="${palette}"],html[data-palette="${palette}"] body{background:${spec.bg};color-scheme:${spec.theme};}</style>`;
+  if (/<script\s+src="\/preload\.js"><\/script>/i.test(html)) {
+    html = html.replace(/(<script\s+src="\/preload\.js"><\/script>)/i, `${ssrHead}\n  $1`);
+  } else if (/<head\b[^>]*>/i.test(html)) {
+    html = html.replace(/(<head\b[^>]*>)/i, `$1\n  ${ssrHead}`);
+  }
+  return html;
+}
+
 async function startStudioSidecar() {
   if (!process.env.ANTIGRAVITY_SIDECAR_UI_TOKEN?.trim()) {
     throw new Error('Missing Antigravity sidecar UI token');
@@ -3801,7 +4073,7 @@ async function startStudioSidecar() {
   } catch {}
   const { Response, SidecarApp } = await import('sidecar_sdk');
   const app = new SidecarApp();
-  app.page('/', () => new Response(readFileSync(HTML_PATH, 'utf8'), {
+  app.page('/', () => new Response(renderStudioIndexHtml(readFileSync(HTML_PATH, 'utf8'), cdp.readConfig()), {
     status: 200,
     contentType: 'text/html; charset=utf-8',
     headers: NO_STORE_HEADERS,
@@ -3889,6 +4161,9 @@ export {
   requiresBackendRestart,
   queryHostSideQuestions,
   openSideQuestionInHost,
+  triggerCreatePrInHost,
+  parseGitNumstat,
+  inspectWorkspaceChangesAsync,
   createRemoteLocaleManifestCache,
   spawnDetachedSafe,
   registerStudioApis,
@@ -3930,5 +4205,6 @@ export {
   applyConfigUpdate,
   resetStudioConfig,
   relaunchDesktopHost,
+  renderStudioIndexHtml,
   startStudioSidecar,
 };
