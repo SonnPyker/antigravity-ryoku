@@ -1,0 +1,15 @@
+{
+  "name": "agy-claude-studio",
+  "displayName": "Ryoku Studio",
+  "version": "2.4.0",
+  "description": "Ryoku Studio (力と美のために) — ASCII minimalist & Japanese editorial UI for Google Antigravity featuring 4 Ryoku editions (Amaterasu / Void / Fedora / NixOS), custom & Japanese SVG wallpaper switcher, ASCII companion, 3-column dock, Periodic Table model selector, and stock palettes.",
+  "logo": "assets/logo.svg",
+  "author": "SonnPyker (based on eosglyph/agy-claude-studio & 0DNANCY/agy-claude-style; inspired by ryoku.dev)",
+  "homepage": "https://github.com/SonnPyker/antigravity-ryoku",
+  "repository": "https://github.com/SonnPyker/antigravity-ryoku",
+  "suggestedPrompts": [
+    "Walk me through 30s Ryoku Studio setup",
+    "Help me configure mobile push notifications",
+    "Diagnose Ryoku Studio status or adjust translation ignore rules"
+  ]
+}

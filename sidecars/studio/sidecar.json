@@ -1,0 +1,18 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Ryoku Studio",
+  "description": "Ryoku Studio (力と美のために) — 4 Ryoku editions, custom & Japanese SVG wallpaper switcher, ASCII minimalist companion, and workspace tools.",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Ryoku Studio",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Ryoku Studio"
+      }
+    ]
+  }
+}

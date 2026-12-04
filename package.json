@@ -1,0 +1,21 @@
+{
+  "name": "agy-claude-studio",
+  "version": "2.4.0",
+  "description": "Ryoku Studio (力と美のために) — ASCII minimalist & Japanese editorial UI plugin for Google Antigravity featuring 4 Ryoku editions, browser-hole-safe custom & Japanese SVG wallpaper switcher, 60fps ASCII wave field, and compact plan usage card.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SonnPyker/antigravity-ryoku.git"
+  },
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "launch": "node src/inject.js --launch",
+    "relaunch": "node src/inject.js --launch --relaunch",
+    "managed": "node src/inject.js --managed",
+    "inject": "node src/inject.js",
+    "watch": "node src/inject.js --watch",
+    "remove": "node src/remove.js",
+    "build:locales": "node scripts/build-locale-packs.mjs",
+    "build:installer": "node scripts/build-installer.mjs"
+  }
+}

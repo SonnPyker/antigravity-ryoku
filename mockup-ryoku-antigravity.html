@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="en" data-edition="amaterasu" data-jp="on" data-ticks="on" data-grain="on">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Antigravity × Ryoku UI — Interactive Mockup (力と美のために)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Noto+Sans+JP:wght@400;500;700&family=Space+Grotesk:wght@400;500;600&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       RYOKU.DEV EXACT DESIGN TOKENS — 4 EDITIONS
+       Amaterasu (Default) · Void · Fedora · NixOS
+       ========================================================================== */
+    :root {
+      --edition-paper-amaterasu: #000000;
+      --edition-paper-void: #05110a;
+      --edition-paper-fedora: #030f19;
+      --edition-paper-nixos: #0b0c1b;
+
+      --paper: #000000;
+      --paper-raised: #0a0a0a;
+      --paper-well: #050505;
+      --ink: #cdc4ba;
+      --ink-dim: #b0a9a0;
+      --ink-muted: #958f87;
+      --ink-faint: #807a73;
+      --sun: #ce5e32;
+      --sun-ink: #000000;
+
+      --line: color-mix(in srgb, var(--ink) 26%, transparent);
+      --line-soft: color-mix(in srgb, var(--ink) 13%, transparent);
+      --line-strong: color-mix(in srgb, var(--ink) 42%, transparent);
+      --tint5: color-mix(in srgb, var(--ink) 5%, transparent);
+      --tint10: color-mix(in srgb, var(--ink) 10%, transparent);
+      --tint16: color-mix(in srgb, var(--ink) 16%, transparent);
+      --sun-soft: color-mix(in srgb, var(--sun) 16%, transparent);
+      --sun-line: color-mix(in srgb, var(--sun) 48%, transparent);
+
+      --bone: var(--ink);
+      --bone-hover: var(--ink-dim);
+      --ink-on-bone: var(--paper);
+
+      --f-display: "Fraunces", ui-serif, Georgia, serif;
+      --f-sans: "Space Grotesk", system-ui, -apple-system, sans-serif;
+      --f-mono: "Space Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+      --f-jp: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+
+      --radius: 2px;
+      --snap: 90ms;
+      --move: 170ms;
+      --swap: 210ms;
+      --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+      --ease-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+      --sidebar-w: 248px;
+      --sidecar-w: 304px;
+      --topbar-h: 46px;
+    }
+
+    html[data-edition="void"] {
+      --paper: #05110a;
+      --paper-raised: #0b1a12;
+      --paper-well: #030b06;
+      --ink: #c1cac4;
+      --ink-dim: #a6afaa;
+      --ink-muted: #8d9590;
+      --ink-faint: #7c8580;
+      --sun: #6daf8c;
+    }
+
+    html[data-edition="fedora"] {
+      --paper: #030f19;
+      --paper-raised: #081824;
+      --paper-well: #020a11;
+      --ink: #bfc9d1;
+      --ink-dim: #a5aeb5;
+      --ink-muted: #8b949b;
+      --ink-faint: #7b848b;
+      --sun: #6ea5cf;
+    }
+
+    html[data-edition="nixos"] {
+      --paper: #0b0c1b;
+      --paper-raised: #131527;
+      --paper-well: #070812;
+      --ink: #c4c6d2;
+      --ink-dim: #aaacb6;
+      --ink-muted: #90929d;
+      --ink-faint: #80828d;
+      --sun: #9299d3;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--paper);
+      color: var(--ink-dim);
+      font-family: var(--f-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      color-scheme: dark;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    ::selection {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    /* Subtle editorial film grain (SVG fractal noise, zero external image needed) */
+    html[data-grain="on"] body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+    }
+
+    /* Edition flood ring animation (direct from ryoku.dev) */
+    .edition-flood {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9990;
+      overflow: hidden;
+    }
+    .edition-flood__ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1.5px solid var(--sun);
+      transform: translate(-50%, -50%) scale(0.01);
+      opacity: 0.9;
+      animation: floodExpand 520ms var(--ease-out) forwards;
+    }
+    @keyframes floodExpand {
+      to { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+    }
+
+    /* Typography helpers */
+    .jp { font-family: var(--f-jp); font-weight: 700; }
+    .mono { font-family: var(--f-mono); }
+    .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+    .display {
+      font-family: var(--f-display);
+      font-variation-settings: "opsz" 144, "SOFT" 0, "WONK" 0;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 0.98;
+      color: var(--ink);
+    }
+    .micro {
+      font-family: var(--f-sans);
+      font-size: 0.625rem;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .label {
+      font-family: var(--f-sans);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    html[data-jp="off"] .jp-opt { display: none !important; }
+
+    /* Custom hair-thin scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 0; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--line-strong); }
+
+    /* Ryoku Signature Components */
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink-muted);
+      user-select: none;
+    }
+    .sheet-head__n {
+      font-family: var(--f-mono);
+      font-size: 0.68rem;
+      color: var(--ink);
+    }
+    .sheet-head__title {
+      font-size: 0.6rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .sheet-head__lead {
+      flex: 1;
+      height: 1px;
+      background: var(--line-soft);
+    }
+    .sheet-head__glyph {
+      font-family: var(--f-jp);
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    /* Plate with 1px corner registration ticks */
+    .plate {
+      position: relative;
+      background: var(--paper-raised);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+    .tick {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    html[data-ticks="off"] .tick { display: none; }
+    .tick::before, .tick::after {
+      content: "";
+      position: absolute;
+      background: var(--ink-faint);
+    }
+    .tick::before { height: 1px; width: 100%; }
+    .tick::after  { width: 1px; height: 100%; }
+    .tick.tl { top: 5px; left: 5px; }
+    .tick.tr { top: 5px; right: 5px; }
+    .tick.tr::after { right: 0; }
+    .tick.bl { bottom: 5px; left: 5px; }
+    .tick.bl::before { bottom: 0; }
+    .tick.br { bottom: 5px; right: 5px; }
+    .tick.br::before { bottom: 0; }
+    .tick.br::after { right: 0; }
+
+    /* Spec row with hairline leader */
+    .spec {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 5px 0;
+    }
+    .spec__k {
+      font-size: 0.64rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+    .spec__lead {
+      flex: 1;
+      border-bottom: 1px solid var(--line-soft);
+      transform: translateY(-0.26em);
+      min-width: 14px;
+    }
+    .spec__v {
+      font-family: var(--f-mono);
+      font-size: 0.72rem;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    /* Buttons (v-solid inverted bone, v-outline hairline) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--f-sans);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 6px 11px;
+      cursor: pointer;
+      transition: background-color var(--snap) var(--ease-quad), border-color var(--snap) var(--ease-quad), color var(--snap) var(--ease-quad);
+    }
+    .btn:hover {
+      background: var(--tint10);
+      border-color: var(--line-strong);
+    }
+    .btn.v-solid {
+      background: var(--bone);
+      border-color: var(--bone);
+      color: var(--ink-on-bone);
+      font-weight: 600;
+    }
+    .btn.v-solid:hover {
+      background: var(--bone-hover);
+      border-color: var(--bone-hover);
+    }
+    .btn.v-sun {
+      background: var(--sun-soft);
+      border-color: var(--sun-line);
+      color: var(--sun);
+    }
+    .btn.v-sun:hover {
+      background: var(--sun);
+      color: var(--sun-ink);
+    }
+    .btn.s-sm { padding: 4px 8px; font-size: 0.62rem; }
+
+    /* ==========================================================================
+       APP SHELL (3-COLUMN ANTIGRAVITY LAYOUT)
+       ========================================================================== */
+    .app-shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--sidecar-w);
+      height: 100vh;
+      width: 100vw;
+      background: var(--paper);
+      transition: grid-template-columns var(--move) var(--ease-out);
+    }
+    .app-shell.sidecar-collapsed {
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr) 0px;
+    }
+
+    /* ── LEFT SIDEBAR ──────────────────────────────────────────────────────── */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      border-right: 1px solid var(--line-soft);
+      position: relative;
+      overflow: hidden;
+      z-index: 3;
+    }
+
+    .sidebar-brand {
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--line-soft);
+      flex: none;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      color: var(--sun);
+      font-family: var(--f-mono);
+      font-size: 11px;
+      line-height: 1;
+    }
+    .brand-title {
+      font-family: var(--f-display);
+      font-size: 1.05rem;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-family: var(--f-mono);
+      font-size: 0.58rem;
+      color: var(--ink-faint);
+      border: 1px solid var(--line-soft);
+      padding: 2px 5px;
+      border-radius: var(--radius);
+    }
+
+    .sidebar-actions {
+      padding: 12px 12px 10px;
+      display: flex;
+      gap: 6px;
+    }
+    .sidebar-actions .btn { flex: 1; }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .nav-group { display: flex; flex-direction: column; gap: 3px; }
+    .nav-group .sheet-head { margin-bottom: 5px; padding: 0 2px; }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      color: var(--ink-dim);
+      font-size: 0.78rem;
+      cursor: pointer;
+      position: relative;
+      transition: background-color var(--snap), border-color var(--snap), color var(--snap);
+      text-align: left;
+      background: transparent;
+      width: 100%;
+    }
+    .nav-item:hover {
+      background: var(--tint5);
+      border-color: var(--line-soft);
+      color: var(--ink);
+    }
+    .nav-item.active {
+      background: var(--tint10);
+      border-color: var(--line);
+      color: var(--ink);
+    }
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      left: -1px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: var(--sun);
+    }
+    .nav-item__idx {
+      font-family: var(--f-mono);
+      font-size: 0.62rem;
+      color: var(--ink-faint);
+      width: 18px;
+      flex: none;
+    }
+    .nav-item.active .nav-item__idx { color: var(--sun); }
+    .nav-item__text {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .nav-item__meta {
+      font-family: var(--f-mono);
+      font-size: 0.58rem;
+      color: var(--ink-faint);
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--line-soft);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--f-mono);
+      font-size: 0.62rem;
+      color: var(--ink-faint);
+      background: var(--paper-well);
+    }
+    .status-dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      background: var(--sun);
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    /* ── CENTER WORKSPACE ──────────────────────────────────────────────────── */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    /* Live Wallpaper Layer inside Workspace */
+    .wp-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      display: none;
+    }
+    html[data-wp="on"] .wp-layer { display: block; }
+    .wp-layer__img {
+      position: absolute;
+      inset: -24px;
+      background-position: center;
+      background-size: var(--wp-size, cover);
+      background-repeat: var(--wp-repeat, no-repeat);
+      background-image: var(--wp-img, none);
+      opacity: var(--wp-opacity, 0.34);
+      filter: blur(var(--wp-blur, 0px));
+      transition: opacity var(--move) var(--ease-out), filter var(--move) var(--ease-out);
+    }
+    .wp-layer__scrim {
+      position: absolute;
+      inset: 0;
+      background: var(--paper);
+      opacity: var(--wp-dim, 0.38);
+    }
+    .wp-ctrl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .wp-range {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin: 6px 0;
+      font-family: var(--f-mono);
+      font-size: 0.6rem;
+      color: var(--ink-muted);
+    }
+    .wp-range__head {
+      display: flex;
+      justify-content: space-between;
+    }
+    .wp-range input[type="range"] {
+      width: 100%;
+      accent-color: var(--sun);
+      cursor: pointer;
+    }
+
+    /* Registration dot grid background */
+    .reg-field {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(var(--line) 1px, transparent 1.25px);
+      background-size: 24px 24px;
+      opacity: 0.24;
+      z-index: 0;
+    }
+
+    /* Huge subtle Japanese watermark on the right edge (direct from ryoku.dev) */
+    .bg-kanji {
+      position: absolute;
+      right: -0.08em;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--f-jp);
+      font-weight: 700;
+      font-size: min(68vh, 38rem);
+      line-height: 1;
+      color: var(--ink);
+      opacity: 0.032;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+      transition: opacity var(--swap);
+    }
+
+    /* Vertical marginalia on right edge of canvas */
+    .canvas-marginalia {
+      position: absolute;
+      right: 10px;
+      top: 60px;
+      writing-mode: vertical-rl;
+      font-family: var(--f-mono);
+      font-size: 0.56rem;
+      letter-spacing: 0.22em;
+      color: var(--ink-faint);
+      opacity: 0.6;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Top Titlebar */
+    .topbar {
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line-soft);
+      background: color-mix(in srgb, var(--paper) 92%, transparent);
+      backdrop-filter: blur(6px);
+      z-index: 5;
+      gap: 12px;
+      flex: none;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .view-switch {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .view-switch button {
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--line-soft);
+      color: var(--ink-muted);
+      font-family: var(--f-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      cursor: pointer;
+      transition: background var(--snap), color var(--snap);
+    }
+    .view-switch button:last-child { border-right: 0; }
+    .view-switch button:hover { background: var(--tint5); color: var(--ink); }
+    .view-switch button.active {
+      background: var(--bone);
+      color: var(--ink-on-bone);
+      font-weight: 700;
+    }
+
+    .crumb {
+      font-family: var(--f-mono);
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crumb strong { color: var(--ink); font-weight: 400; }
+
+    /* Edition Rail (Right inside topbar for instant mockup preview) */
+    .edition-rail {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ed-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 7px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--f-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all var(--snap);
+    }
+    .ed-btn:hover { background: var(--tint5); border-color: var(--line-soft); color: var(--ink); }
+    .ed-btn.active {
+      background: var(--tint10);
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+    .ed-dot { width: 6px; height: 6px; border-radius: 1px; flex: none; }
+
+    .topbar-pins {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border-left: 1px solid var(--line-soft);
+      padding-left: 10px;
+    }
+    .pin-btn {
+      height: 26px;
+      min-width: 26px;
+      padding: 0 7px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--ink-dim);
+      font-family: var(--f-mono);
+      font-size: 0.68rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all var(--snap);
+    }
+    .pin-btn:hover { background: var(--tint10); border-color: var(--line-strong); color: var(--ink); }
+    .pin-btn.is-on { border-color: var(--sun-line); color: var(--sun); background: var(--sun-soft); }
+
+    /* Main Scroll Area */
+    .canvas-scroll {
+      flex: 1;
+      overflow-y: auto;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── HOME VIEW (ASCII WAVE + EDITORIAL HERO + USAGE DOSSIER) ──────────── */
+    .home-view {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px 36px 20px;
+      min-height: 100%;
+    }
+    #ascii-wave {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: auto;
+      z-index: 0;
+    }
+    .home-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      pointer-events: none;
+    }
+    .home-inner > * { pointer-events: auto; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.64rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .eyebrow::before {
+      content: "";
+      width: 18px;
+      height: 1px;
+      background: var(--sun);
+    }
+    .hero-title {
+      font-size: clamp(2.1rem, 4.2vw, 3.1rem);
+      margin: 8px 0 6px;
+    }
+    .hero-motto {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hero-motto .jp {
+      color: var(--ink);
+      font-size: 0.9rem;
+      letter-spacing: 0.1em;
+    }
+    .hero-motto-en {
+      font-family: var(--f-display);
+      font-style: italic;
+      font-size: 0.96rem;
+      color: var(--ink-muted);
+    }
+
+    /* Usage Dossier Card */
+    .dossier-card {
+      padding: 16px 18px 14px;
+      background: color-mix(in srgb, var(--paper-raised) 92%, transparent);
+      backdrop-filter: blur(4px);
+    }
+    .vitals-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--line-soft);
+      border-bottom: 1px solid var(--line-soft);
+      margin: 12px 0;
+    }
+    .vital {
+      padding: 10px 12px;
+      border-right: 1px solid var(--line-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .vital:last-child { border-right: 0; }
+    .vital__n {
+      font-family: var(--f-mono);
+      font-size: 1.12rem;
+      color: var(--ink);
+    }
+    .vital__n.accent { color: var(--sun); }
+    .vital__l {
+      font-size: 0.58rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    /* ASCII-inspired Heatmap */
+    .heatmap-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .heatmap-row {
+      display: grid;
+      grid-template-columns: repeat(28, 1fr);
+      gap: 3px;
+    }
+    .hm-cell {
+      aspect-ratio: 1;
+      border-radius: 1px;
+      background: var(--tint5);
+      border: 1px solid var(--line-soft);
+      transition: transform var(--snap), border-color var(--snap);
+    }
+    .hm-cell:hover { transform: scale(1.25); border-color: var(--ink); }
+    .hm-cell.l1 { background: color-mix(in srgb, var(--ink) 18%, transparent); border-color: transparent; }
+    .hm-cell.l2 { background: color-mix(in srgb, var(--ink) 38%, transparent); border-color: transparent; }
+    .hm-cell.l3 { background: color-mix(in srgb, var(--sun) 58%, transparent); border-color: transparent; }
+    .hm-cell.l4 { background: var(--sun); border-color: transparent; }
+
+    .hm-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--f-mono);
+      font-size: 0.6rem;
+      color: var(--ink-faint);
+    }
+
+    /* Quick Prompt Chips */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .quick-cell {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--paper) 82%, transparent);
+      cursor: pointer;
+      text-align: left;
+      transition: background var(--snap), border-color var(--snap);
+    }
+    .quick-cell:hover { background: var(--tint5); border-color: var(--line-strong); }
+    .quick-cell__tag {
+      font-family: var(--f-mono);
+      font-size: 0.58rem;
+      color: var(--sun);
+      margin-bottom: 4px;
+      display: block;
+    }
+    .quick-cell__title {
+      font-size: 0.78rem;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* ── CHAT VIEW (EDITORIAL CONVERSATION STREAM) ────────────────────────── */
+    .chat-view {
+      display: none;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 28px 28px;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .chat-view.is-active { display: flex; }
+    .home-view.is-hidden { display: none; }
+
+    .msg-user {
+      padding: 12px 15px;
+      border: 1px solid var(--line);
+      border-left: 2px solid var(--sun);
+      border-radius: var(--radius);
+      background: var(--paper-raised);
+    }
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-family: var(--f-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+    .msg-meta strong { color: var(--ink); font-weight: 400; }
+    .msg-user__body {
+      color: var(--ink);
+      font-size: 0.88rem;
+    }
+
+    .msg-ai {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    /* Thought Accordion (quiet editorial hairline) */
+    .thought-box {
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      background: var(--paper-well);
+      overflow: hidden;
+    }
+    .thought-head {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      padding: 7px 11px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-family: var(--f-mono);
+      font-size: 0.64rem;
+      color: var(--ink-muted);
+      text-align: left;
+    }
+    .thought-head:hover { background: var(--tint5); color: var(--ink); }
+    .thought-body {
+      padding: 0 11px 9px 26px;
+      font-family: var(--f-mono);
+      font-size: 0.7rem;
+      color: var(--ink-faint);
+      border-top: 1px dashed var(--line-soft);
+      padding-top: 8px;
+      display: none;
+    }
+    .thought-box.open .thought-body { display: block; }
+
+    .ai-prose h3 {
+      font-family: var(--f-display);
+      font-size: 1.25rem;
+      font-weight: 400;
+      color: var(--ink);
+      margin: 2px 0 6px;
+    }
+    .ai-prose p { margin: 0 0 8px; color: var(--ink-dim); font-size: 0.88rem; }
+    .ai-prose code {
+      font-family: var(--f-mono);
+      font-size: 0.78rem;
+      background: var(--tint10);
+      border: 1px solid var(--line-soft);
+      padding: 1px 4px;
+      border-radius: var(--radius);
+      color: var(--ink);
+    }
+
+    /* ASCII-framed Code Block */
+    .code-plate {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper-well);
+      overflow: hidden;
+    }
+    .code-plate__bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--line-soft);
+      font-family: var(--f-mono);
+      font-size: 0.62rem;
+      color: var(--ink-muted);
+      background: var(--paper-raised);
+    }
+    .code-plate pre {
+      margin: 0;
+      padding: 11px 13px;
+      font-family: var(--f-mono);
+      font-size: 0.74rem;
+      line-height: 1.6;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+    .tok-k { color: var(--sun); }
+    .tok-v { color: var(--ink); }
+    .tok-c { color: var(--ink-faint); font-style: italic; }
+
+    /* Per-Turn Token HUD */
+    .turn-hud {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line-soft);
+      font-family: var(--f-mono);
+      font-size: 0.6rem;
+      color: var(--ink-faint);
+      flex-wrap: wrap;
+    }
+    .turn-hud span b { color: var(--ink-dim); font-weight: 400; }
+
+    /* ── COMPOSER DOCK (SHARED BOTTOM) ────────────────────────────────────── */
+    .composer-wrap {
+      padding: 0 24px 12px;
+      max-width: 828px;
+      width: 100%;
+      margin: 0 auto;
+      position: relative;
+      z-index: 6;
+      flex: none;
+    }
+
+    /* Slim Official Quota Bar */
+    .quota-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px;
+      margin-bottom: 6px;
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--paper-raised) 88%, transparent);
+      font-family: var(--f-mono);
+      font-size: 0.6rem;
+      color: var(--ink-faint);
+    }
+    .quota-ascii { color: var(--sun); letter-spacing: 0.04em; }
+
+    /* Minimalist ASCII Mascot perched on composer top-right */
+    .ascii-mascot {
+      position: absolute;
+      right: 36px;
+      top: -15px;
+      font-family: var(--f-mono);
+      font-size: 0.68rem;
+      line-height: 1;
+      color: var(--ink-muted);
+      background: var(--paper);
+      border: 1px solid var(--line-soft);
+      border-bottom: 0;
+      padding: 3px 8px 2px;
+      border-radius: var(--radius) var(--radius) 0 0;
+      cursor: pointer;
+      user-select: none;
+      transition: color var(--snap), border-color var(--snap);
+    }
+    .ascii-mascot:hover { color: var(--sun); border-color: var(--line); }
+
+    .composer {
+      padding: 12px 14px 10px;
+      background: color-mix(in srgb, var(--paper-raised) 96%, transparent);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      transition: border-color var(--snap);
+      position: relative;
+    }
+    .composer:focus-within {
+      border-color: var(--line-strong);
+      box-shadow: 0 0 0 1px var(--tint10);
+    }
+    .composer textarea {
+      width: 100%;
+      min-height: 46px;
+      max-height: 120px;
+      resize: none;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--f-sans);
+      font-size: 0.88rem;
+      line-height: 1.5;
+      caret-color: var(--sun);
+    }
+    .composer textarea::placeholder { color: var(--ink-faint); }
+
+    .composer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line-soft);
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .composer-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--f-mono);
+      font-size: 0.64rem;
+      cursor: pointer;
+      transition: all var(--snap);
+    }
+    .pill:hover { background: var(--tint10); border-color: var(--line-strong); }
+    .pill .star { color: var(--sun); }
+    .pill-slash {
+      color: var(--ink-muted);
+      border-color: var(--line-soft);
+    }
+    .pill-slash:hover { color: var(--ink); }
+
+    /* Popover: Periodic Model Matrix & Effort Slider */
+    .popover {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 0;
+      width: 410px;
+      max-width: calc(100vw - 48px);
+      background: var(--paper-raised);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      padding: 12px;
+      z-index: 30;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
+    }
+    .popover.open { display: block; }
+
+    .periodic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .el-tile {
+      padding: 8px;
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      background: var(--paper);
+      cursor: pointer;
+      text-align: left;
+      transition: all var(--snap);
+    }
+    .el-tile:hover { border-color: var(--line-strong); background: var(--tint5); }
+    .el-tile.selected { border-color: var(--sun); background: var(--sun-soft); }
+    .el-tile__num { font-family: var(--f-mono); font-size: 0.56rem; color: var(--ink-faint); }
+    .el-tile__sym { font-family: var(--f-display); font-size: 1.15rem; color: var(--ink); line-height: 1.1; }
+    .el-tile.selected .el-tile__sym { color: var(--sun); }
+    .el-tile__name { font-family: var(--f-mono); font-size: 0.58rem; color: var(--ink-muted); margin-top: 2px; }
+
+    .effort-popover {
+      width: 280px;
+      left: 110px;
+    }
+    .dot-matrix {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 4px;
+      padding: 10px 6px;
+      margin: 8px 0;
+      border: 1px solid var(--line-soft);
+      background: var(--paper);
+    }
+    .dm-dot {
+      height: 5px;
+      background: var(--tint10);
+      transition: background var(--snap);
+    }
+    .dm-dot.on { background: var(--ink); }
+    .dm-dot.hot { background: var(--sun); }
+    .effort-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    /* ── RIGHT PERSISTENT 3-COLUMN STUDIO SIDECAR ─────────────────────────── */
+    .sidecar {
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      border-left: 1px solid var(--line-soft);
+      overflow: hidden;
+      z-index: 3;
+    }
+    .app-shell.sidecar-collapsed .sidecar { border-left: 0; }
+
+    .sidecar-head {
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line-soft);
+      flex: none;
+    }
+    .sidecar-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--line-soft);
+      flex: none;
+    }
+    .sc-tab {
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--line-soft);
+      padding: 8px 6px;
+      font-family: var(--f-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      cursor: pointer;
+      position: relative;
+      transition: background var(--snap), color var(--snap);
+    }
+    .sc-tab:last-child { border-right: 0; }
+    .sc-tab:hover { background: var(--tint5); color: var(--ink); }
+    .sc-tab.active {
+      background: var(--tint10);
+      color: var(--ink);
+    }
+    .sc-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--sun);
+    }
+
+    .sidecar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sc-pane { display: none; flex-direction: column; gap: 14px; }
+    .sc-pane.active { display: flex; }
+
+    .sc-card {
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper-raised);
+    }
+
+    /* ASCII Context Bar */
+    .ctx-bar {
+      display: flex;
+      height: 7px;
+      gap: 2px;
+      margin: 8px 0 6px;
+    }
+    .ctx-seg { height: 100%; }
+    .ctx-seg.s1 { width: 14%; background: var(--ink); }
+    .ctx-seg.s2 { width: 10%; background: var(--ink-muted); }
+    .ctx-seg.s3 { width: 30%; background: var(--sun); }
+    .ctx-seg.s4 { width: 46%; background: var(--tint10); }
+
+    /* Accordion / Switches in Settings Tab */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--line-soft);
+      gap: 8px;
+    }
+    .setting-row:last-child { border-bottom: 0; }
+    .setting-row__label { font-size: 0.74rem; color: var(--ink); }
+    .setting-row__sub { font-family: var(--f-mono); font-size: 0.58rem; color: var(--ink-faint); display: block; }
+
+    .toggle-ascii {
+      font-family: var(--f-mono);
+      font-size: 0.62rem;
+      padding: 3px 7px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper);
+      color: var(--ink-muted);
+      cursor: pointer;
+      min-width: 54px;
+      text-align: center;
+      transition: all var(--snap);
+    }
+    .toggle-ascii.on {
+      border-color: var(--sun-line);
+      background: var(--sun-soft);
+      color: var(--sun);
+    }
+
+    /* Script Runner Rows */
+    .script-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line-soft);
+      gap: 8px;
+    }
+    .script-row:last-child { border-bottom: 0; }
+    .script-out {
+      margin-top: 8px;
+      padding: 8px;
+      border: 1px dashed var(--line);
+      background: var(--paper-well);
+      font-family: var(--f-mono);
+      font-size: 0.64rem;
+      color: var(--ink-dim);
+      white-space: pre-wrap;
+      display: none;
+    }
+    .script-out.show { display: block; }
+
+    /* Pixel cross ornament */
+    .pixel-cross {
+      width: 10px;
+      height: 10px;
+      color: var(--ink-faint);
+      flex: none;
+    }
+
+    @media (max-width: 1060px) {
+      :root { --sidebar-w: 210px; --sidecar-w: 268px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+
+    <!-- ======================================================================
+         1. LEFT SIDEBAR (ANTIGRAVITY NAV — RYOKU EDITORIAL SKIN)
+         ====================================================================== -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-left">
+          <span class="brand-mark" aria-hidden="true">力</span>
+          <span class="brand-title">Antigravity</span>
+        </div>
+        <span class="brand-sub tnum">v2.36 · 壱</span>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn v-solid" id="btnNewSession">+ New Session</button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="nav-group">
+          <div class="sheet-head">
+            <span class="sheet-head__n tnum">00</span>
+            <span class="sheet-head__title">Workspaces</span>
+            <span class="sheet-head__lead"></span>
+            <span class="sheet-head__glyph jp-opt">場</span>
+          </div>
+          <button class="nav-item active" data-view="chat">
+            <span class="nav-item__idx">▸</span>
+            <span class="nav-item__text">antigravity-ryoku-UI</span>
+            <span class="nav-item__meta">main</span>
+          </button>
+          <button class="nav-item" data-view="home">
+            <span class="nav-item__idx">·</span>
+            <span class="nav-item__text">Studio Home / Telemetry</span>
+            <span class="nav-item__meta">ASCII</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="sheet-head">
+            <span class="sheet-head__n tnum">01</span>
+            <span class="sheet-head__title">Conversations</span>
+            <span class="sheet-head__lead"></span>
+            <span class="sheet-head__glyph jp-opt">対</span>
+          </div>
+          <button class="nav-item active" data-view="chat">
+            <span class="nav-item__idx tnum">01</span>
+            <span class="nav-item__text">Ryoku ASCII Minimalist UI</span>
+            <span class="nav-item__meta tnum">00:42</span>
+          </button>
+          <button class="nav-item" data-view="chat">
+            <span class="nav-item__idx tnum">02</span>
+            <span class="nav-item__text">CDP CSS Token Override Map</span>
+            <span class="nav-item__meta tnum">23:55</span>
+          </button>
+          <button class="nav-item" data-view="chat">
+            <span class="nav-item__idx tnum">03</span>
+            <span class="nav-item__text">Ripple Field Glyph Tuning</span>
+            <span class="nav-item__meta tnum">22:18</span>
+          </button>
+          <button class="nav-item" data-view="chat">
+            <span class="nav-item__idx tnum">04</span>
+            <span class="nav-item__text">Sidecar Accordion Polish</span>
+            <span class="nav-item__meta tnum">19:04</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="sheet-head">
+            <span class="sheet-head__n tnum">02</span>
+            <span class="sheet-head__title">System</span>
+            <span class="sheet-head__lead"></span>
+            <span class="sheet-head__glyph jp-opt">調</span>
+          </div>
+          <button class="nav-item" onclick="switchSidecarTab('tools')">
+            <span class="nav-item__idx">+</span>
+            <span class="nav-item__text">Scheduled Tasks</span>
+            <span class="nav-item__meta tnum">02</span>
+          </button>
+          <button class="nav-item" onclick="switchSidecarTab('settings')">
+            <span class="nav-item__idx">+</span>
+            <span class="nav-item__text">Skills &amp; Customizations</span>
+            <span class="nav-item__meta tnum">14</span>
+          </button>
+          <button class="nav-item" onclick="switchSidecarTab('settings')">
+            <span class="nav-item__idx">+</span>
+            <span class="nav-item__text">Ryoku Theme Settings</span>
+            <span class="nav-item__meta">EDIT</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span><span class="status-dot"></span>RYOKU STUDIO</span>
+        <span class="jp jp-opt" id="editionKanjiFoot">天照</span>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         2. CENTER WORKSPACE (TOPBAR + HOME/CHAT CANVAS + COMPOSER)
+         ====================================================================== -->
+    <main class="workspace">
+      <div class="wp-layer" id="wpLayer" aria-hidden="true">
+        <div class="wp-layer__img" id="wpLayerImg"></div>
+        <div class="wp-layer__scrim" id="wpLayerScrim"></div>
+      </div>
+      <div class="reg-field" aria-hidden="true"></div>
+      <span class="bg-kanji jp-opt" id="bgKanji" aria-hidden="true">力</span>
+      <div class="canvas-marginalia jp-opt" aria-hidden="true">
+        <span>ANTIGRAVITY · RYOKU 1.0</span>
+        <span class="jp">力と美のために</span>
+      </div>
+
+      <!-- Top Titlebar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="view-switch" role="tablist" aria-label="Workspace View">
+            <button id="tabHome" class="active" onclick="setView('home')">00 HOME</button>
+            <button id="tabChat" onclick="setView('chat')">01 CHAT</button>
+          </div>
+          <div class="crumb">antigravity-ryoku-UI / <strong id="crumbLabel">cover · 力</strong></div>
+        </div>
+
+        <div class="edition-rail" role="group" aria-label="Ryoku Edition Palette">
+          <button class="ed-btn active" data-ed="amaterasu" onclick="setEdition('amaterasu', event)">
+            <span class="ed-dot" style="background:#ce5e32"></span>Amaterasu
+          </button>
+          <button class="ed-btn" data-ed="void" onclick="setEdition('void', event)">
+            <span class="ed-dot" style="background:#6daf8c"></span>Void
+          </button>
+          <button class="ed-btn" data-ed="fedora" onclick="setEdition('fedora', event)">
+            <span class="ed-dot" style="background:#6ea5cf"></span>Fedora
+          </button>
+          <button class="ed-btn" data-ed="nixos" onclick="setEdition('nixos', event)">
+            <span class="ed-dot" style="background:#9299d3"></span>NixOS
+          </button>
+        </div>
+
+        <div class="topbar-pins">
+          <button class="pin-btn" title="Usage Monitor Companion" onclick="switchSidecarTab('chat')">◈</button>
+          <button class="pin-btn is-on" id="btnToggleSidecar" title="Toggle 3-Column Ryoku Studio Dock" onclick="toggleSidecar()">✦</button>
+        </div>
+      </header>
+
+      <!-- Scrollable Workspace Content -->
+      <div class="canvas-scroll">
+
+        <!-- VIEW A: STUDIO HOME (ASCII RIPPLE + EDITORIAL DOSSIER) -->
+        <section class="home-view" id="homeView">
+          <canvas id="ascii-wave"></canvas>
+
+          <div class="home-inner">
+            <div>
+              <div class="eyebrow">
+                <span>Ryoku 1.0 · <span id="editionNameHero">Amaterasu</span> · Antigravity Skin</span>
+                <svg class="pixel-cross" viewBox="0 0 8 8" aria-hidden="true">
+                  <rect x="3" y="0" width="2" height="8" fill="currentColor"></rect>
+                  <rect x="0" y="3" width="8" height="2" fill="currentColor"></rect>
+                </svg>
+              </div>
+              <h1 class="display hero-title">Ryoku Studio</h1>
+              <p class="hero-motto">
+                <span class="jp jp-opt" lang="ja">力と美のために</span>
+                <span class="hero-motto-en">for the sake of power and beauty — hover background for ASCII wave</span>
+              </p>
+            </div>
+
+            <!-- Usage Dossier Card with Ryoku Registration Corner Ticks -->
+            <div class="plate dossier-card">
+              <span class="tick tl"></span><span class="tick tr"></span>
+              <span class="tick bl"></span><span class="tick br"></span>
+
+              <div class="sheet-head">
+                <span class="sheet-head__n tnum">01</span>
+                <span class="sheet-head__title">Session Telemetry · 28-Day Matrix</span>
+                <span class="sheet-head__lead"></span>
+                <span class="sheet-head__glyph jp-opt">暦</span>
+              </div>
+
+              <div class="vitals-grid">
+                <div class="vital">
+                  <span class="vital__n tnum">142</span>
+                  <span class="vital__l">Turns / 7d</span>
+                </div>
+                <div class="vital">
+                  <span class="vital__n tnum">1.84M</span>
+                  <span class="vital__l">Tokens</span>
+                </div>
+                <div class="vital">
+                  <span class="vital__n accent tnum">94.2%</span>
+                  <span class="vital__l">Cache Hit</span>
+                </div>
+                <div class="vital">
+                  <span class="vital__n tnum">0.62s</span>
+                  <span class="vital__l">Median TTFT</span>
+                </div>
+              </div>
+
+              <div class="heatmap-wrap">
+                <div class="heatmap-row" id="heatmapRow1"></div>
+                <div class="heatmap-row" id="heatmapRow2"></div>
+                <div class="heatmap-row" id="heatmapRow3"></div>
+                <div class="hm-legend">
+                  <span>[ ░ IDLE · ▒ ACTIVE · ▓ DEEP · █ PEAK ]</span>
+                  <span class="tnum">LAST SYNC 00:42:10</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Editorial Prompt Cells -->
+            <div class="quick-grid">
+              <button class="quick-cell" onclick="setView('chat')">
+                <span class="quick-cell__tag">01 // PREVIEW</span>
+                <div class="quick-cell__title">Open Conversation Stream →</div>
+              </button>
+              <button class="quick-cell" onclick="openPopover('periodic')">
+                <span class="quick-cell__tag">02 // MATRIX</span>
+                <div class="quick-cell__title">Gemini 4 Periodic Selector</div>
+              </button>
+              <button class="quick-cell" onclick="switchSidecarTab('settings')">
+                <span class="quick-cell__tag">03 // CONFIG</span>
+                <div class="quick-cell__title">Customize Kanji &amp; Ticks</div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW B: ACTIVE CONVERSATION STREAM -->
+        <section class="chat-view" id="chatView">
+          <div class="sheet-head">
+            <span class="sheet-head__n tnum">01</span>
+            <span class="sheet-head__title">Conversation · Ryoku Editorial Stream</span>
+            <span class="sheet-head__lead"></span>
+            <span class="sheet-head__glyph jp-opt">対</span>
+          </div>
+
+          <article class="msg-user plate">
+            <span class="tick tl"></span><span class="tick br"></span>
+            <div class="msg-meta">
+              <span><strong>USER</strong> // ASTON</span>
+              <span class="tnum">00:42:39</span>
+            </div>
+            <div class="msg-user__body">
+              Chỉnh giao diện Antigravity theo phong cách <strong>ryoku.dev</strong> — ASCII minimalist, hairline 1px, góc sắc 2px, và điểm nhấn kiểu Nhật (Kanji + Fraunces + Space Mono).
+            </div>
+          </article>
+
+          <article class="msg-ai">
+            <div class="thought-box open" id="thoughtBox">
+              <button class="thought-head" onclick="document.getElementById('thoughtBox').classList.toggle('open')">
+                <span>[▾]</span>
+                <span>THOUGHT PROCESS</span>
+                <span class="jp jp-opt">思考</span>
+                <span style="flex:1"></span>
+                <span class="tnum">2.1s · 3 files</span>
+              </button>
+              <div class="thought-body">
+                ├─ Mapped ryoku.dev root tokens (--paper, --paper-raised, --ink, --sun)<br />
+                ├─ Overrode Antigravity host CSS variables &amp; --radius: 2px in src/style.css<br />
+                └─ Synced 4 editions (Amaterasu / Void / Fedora / NixOS) to sidecars/studio/index.html
+              </div>
+            </div>
+
+            <div class="ai-prose">
+              <h3>Ryoku Editorial Skin — Architecture</h3>
+              <p>
+                Thay toàn bộ bo góc tròn mềm mặc định bằng hình học <code>2px</code>, viền mảnh <code>1px solid var(--line)</code> và hệ màu giấy-mực nguyên bản từ <code>ryoku.dev</code>. Mọi surface đều dùng nền phẳng độ tương phản cao, giữ một màu tín hiệu duy nhất (<code>--sun</code>) cho trạng thái active.
+              </p>
+            </div>
+
+            <div class="code-plate">
+              <div class="code-plate__bar">
+                <span>┌─ src/style.css · ryoku-amaterasu</span>
+                <span>[ CSS · 2px RADIUS ]</span>
+              </div>
+              <pre><span class="tok-c">/* Ryoku Amaterasu (天照) — Pure Black Paper + Warm Bone Ink */</span>
+html[data-ag-cs-palette=<span class="tok-k">"ryoku-amaterasu"</span>] {
+  --background: <span class="tok-v">#000000</span> !important;
+  --card:       <span class="tok-v">#0a0a0a</span> !important;
+  --foreground: <span class="tok-v">#cdc4ba</span> !important;
+  --primary:    <span class="tok-k">#ce5e32</span> !important; <span class="tok-c">/* vermilion signal */</span>
+  --border:     color-mix(in srgb, #cdc4ba 26%, transparent) !important;
+}</pre>
+            </div>
+
+            <div class="turn-hud tnum">
+              <span>[ <b>MODEL</b> GEMINI 4 PRO</span>
+              <span>· <b>IN</b> 1,420</span>
+              <span>· <b>OUT</b> 580</span>
+              <span>· <b>CACHE</b> 92%</span>
+              <span>· <b>TTFT</b> 0.58s ]</span>
+            </div>
+          </article>
+        </section>
+
+      </div>
+
+      <!-- COMPOSER DOCK (BOTTOM) -->
+      <div class="composer-wrap">
+        <div class="quota-bar tnum">
+          <span>QUOTA <span class="quota-ascii">[████████░░]</span> 82% · GEMINI 4 PRO</span>
+          <span>RESET 03:00 · CDP OK</span>
+        </div>
+
+        <div class="composer plate">
+          <span class="tick tl"></span><span class="tick tr"></span>
+          <span class="tick bl"></span><span class="tick br"></span>
+
+          <div class="ascii-mascot" id="asciiMascot" title="Click to poke minimalist companion" onclick="pokeMascot()">[•_•]</div>
+
+          <!-- Popover 1: Periodic Model Matrix -->
+          <div class="popover" id="popPeriodic">
+            <div class="sheet-head">
+              <span class="sheet-head__n tnum">M0</span>
+              <span class="sheet-head__title">Periodic Model Matrix</span>
+              <span class="sheet-head__lead"></span>
+              <span class="sheet-head__glyph jp-opt">素</span>
+            </div>
+            <div class="periodic-grid">
+              <button class="el-tile selected" onclick="selectModel('Gemini 4 Pro', this)">
+                <div class="el-tile__num tnum">01 · PRO</div>
+                <div class="el-tile__sym">Ge4</div>
+                <div class="el-tile__name">Gemini 4 Pro</div>
+              </button>
+              <button class="el-tile" onclick="selectModel('Gemini 4 Neon', this)">
+                <div class="el-tile__num tnum">02 · HI</div>
+                <div class="el-tile__sym">Ne</div>
+                <div class="el-tile__name">Gemini 4 Neon</div>
+              </button>
+              <button class="el-tile" onclick="selectModel('Gemini Flash', this)">
+                <div class="el-tile__num tnum">03 · FAST</div>
+                <div class="el-tile__sym">Fl</div>
+                <div class="el-tile__name">Gemini Flash</div>
+              </button>
+              <button class="el-tile" onclick="selectModel('Claude Sonnet', this)">
+                <div class="el-tile__num tnum">04 · CODE</div>
+                <div class="el-tile__sym">Sn</div>
+                <div class="el-tile__name">Claude Sonnet</div>
+              </button>
+              <button class="el-tile" onclick="selectModel('Claude Opus', this)">
+                <div class="el-tile__num tnum">05 · DEEP</div>
+                <div class="el-tile__sym">Op</div>
+                <div class="el-tile__name">Claude Opus</div>
+              </button>
+              <button class="el-tile" onclick="selectModel('Flash Lite', this)">
+                <div class="el-tile__num tnum">06 · LITE</div>
+                <div class="el-tile__sym">Lt</div>
+                <div class="el-tile__name">Flash Lite</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Popover 2: Dot-Matrix Effort Slider -->
+          <div class="popover effort-popover" id="popEffort">
+            <div class="sheet-head">
+              <span class="sheet-head__n tnum">E0</span>
+              <span class="sheet-head__title">Reasoning Effort</span>
+              <span class="sheet-head__lead"></span>
+              <span class="sheet-head__glyph jp-opt">度</span>
+            </div>
+            <div class="dot-matrix" id="effortMatrix"></div>
+            <div class="effort-steps">
+              <button class="btn s-sm" onclick="setEffort('LOW', 4)">LOW</button>
+              <button class="btn s-sm" onclick="setEffort('MED', 8)">MED</button>
+              <button class="btn s-sm v-sun" onclick="setEffort('HIGH', 13)">HIGH</button>
+              <button class="btn s-sm" onclick="setEffort('MAX', 16)">MAX</button>
+            </div>
+          </div>
+
+          <textarea id="composerInput" placeholder="Ask Antigravity anything... (/plan, /compact, /btw — Shift+Enter for newline)"></textarea>
+
+          <div class="composer-toolbar">
+            <div class="composer-left">
+              <button class="pill" onclick="openPopover('periodic')">
+                <span class="star">✦</span>
+                <span id="modelLabel">Gemini 4 Pro</span>
+                <span>▾</span>
+              </button>
+              <button class="pill" onclick="openPopover('effort')">
+                <span>EFFORT:</span>
+                <span id="effortLabel" style="color:var(--sun)">HIGH</span>
+                <span id="effortDots">[:::·]</span>
+              </button>
+              <button class="pill pill-slash" onclick="insertSlash('/plan ')">/plan</button>
+              <button class="pill pill-slash" onclick="insertSlash('/compact ')">/compact</button>
+              <button class="pill pill-slash" onclick="insertSlash('/btw ')">/btw</button>
+            </div>
+
+            <button class="btn v-solid s-sm" onclick="setView('chat')">SEND ↵</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ======================================================================
+         3. FAR-RIGHT PERSISTENT 3-COLUMN STUDIO SIDECAR
+         ====================================================================== -->
+    <aside class="sidecar" id="sidecar">
+      <div class="sidecar-head">
+        <div class="sheet-head" style="width:100%">
+          <span class="sheet-head__n tnum">02</span>
+          <span class="sheet-head__title">Ryoku Studio</span>
+          <span class="sheet-head__lead"></span>
+          <span class="sheet-head__glyph jp-opt">具</span>
+        </div>
+      </div>
+
+      <div class="sidecar-tabs" role="tablist">
+        <button class="sc-tab active" data-sc="chat" onclick="switchSidecarTab('chat')">Chat <span class="jp-opt">対</span></button>
+        <button class="sc-tab" data-sc="tools" onclick="switchSidecarTab('tools')">Tools <span class="jp-opt">具</span></button>
+        <button class="sc-tab" data-sc="settings" onclick="switchSidecarTab('settings')">Settings <span class="jp-opt">調</span></button>
+      </div>
+
+      <div class="sidecar-body">
+
+        <!-- SIDECAR TAB 1: CHAT CONTEXT -->
+        <div class="sc-pane active" id="sc-chat">
+          <div class="sc-card">
+            <div class="sheet-head" style="margin-bottom:6px">
+              <span class="sheet-head__n">01</span>
+              <span class="sheet-head__title">Environment</span>
+              <span class="sheet-head__lead"></span>
+            </div>
+            <div class="spec"><span class="spec__k">Repo</span><span class="spec__lead"></span><span class="spec__v">antigravity-ryoku-UI</span></div>
+            <div class="spec"><span class="spec__k">Branch</span><span class="spec__lead"></span><span class="spec__v" style="color:var(--sun)">⎇ main</span></div>
+            <div class="spec"><span class="spec__k">Runtime</span><span class="spec__lead"></span><span class="spec__v">CDP · Zero-Touch</span></div>
+          </div>
+
+          <div class="sc-card">
+            <div class="sheet-head" style="margin-bottom:4px">
+              <span class="sheet-head__n">02</span>
+              <span class="sheet-head__title">Context Window</span>
+              <span class="sheet-head__lead"></span>
+              <span class="mono tnum" style="font-size:0.62rem;color:var(--ink)">54%</span>
+            </div>
+            <div class="ctx-bar" aria-label="Context breakdown">
+              <div class="ctx-seg s1" title="System"></div>
+              <div class="ctx-seg s2" title="MCP & Skills"></div>
+              <div class="ctx-seg s3" title="Conversation"></div>
+              <div class="ctx-seg s4" title="Free"></div>
+            </div>
+            <div class="spec"><span class="spec__k">System</span><span class="spec__lead"></span><span class="spec__v tnum">14.2k</span></div>
+            <div class="spec"><span class="spec__k">Skills / MCP</span><span class="spec__lead"></span><span class="spec__v tnum">9.8k</span></div>
+            <div class="spec"><span class="spec__k">Conversation</span><span class="spec__lead"></span><span class="spec__v tnum" style="color:var(--sun)">30.4k</span></div>
+          </div>
+
+          <div class="sc-card">
+            <div class="sheet-head" style="margin-bottom:6px">
+              <span class="sheet-head__n">03</span>
+              <span class="sheet-head__title">Live Activity</span>
+              <span class="sheet-head__lead"></span>
+            </div>
+            <div class="spec"><span class="spec__k">Mockup</span><span class="spec__lead"></span><span class="spec__v">[READY]</span></div>
+            <div class="spec"><span class="spec__k">/btw Queue</span><span class="spec__lead"></span><span class="spec__v tnum">0</span></div>
+          </div>
+        </div>
+
+        <!-- SIDECAR TAB 2: TOOLS -->
+        <div class="sc-pane" id="sc-tools">
+          <div class="sc-card">
+            <div class="sheet-head" style="margin-bottom:6px">
+              <span class="sheet-head__n">01</span>
+              <span class="sheet-head__title">Local Script Runner</span>
+              <span class="sheet-head__lead"></span>
+            </div>
+            <div class="script-row">
+              <div>
+                <div class="setting-row__label">fetch-agy-changelog.mjs</div>
+                <span class="setting-row__sub">0-token local card output</span>
+              </div>
+              <button class="btn s-sm" onclick="runDemoScript('changelog')">RUN ▶</button>
+            </div>
+            <div class="script-row">
+              <div>
+                <div class="setting-row__label">npm test (static check)</div>
+                <span class="setting-row__sub">verify palette &amp; bundle</span>
+              </div>
+              <button class="btn s-sm" onclick="runDemoScript('test')">RUN ▶</button>
+            </div>
+            <div class="script-out" id="scriptOut"></div>
+          </div>
+        </div>
+
+        <!-- SIDECAR TAB 3: SETTINGS (LIVE INTERACTIVE IN MOCKUP) -->
+        <div class="sc-pane" id="sc-settings">
+          <div class="sc-card">
+            <div class="sheet-head" style="margin-bottom:8px">
+              <span class="sheet-head__n">01</span>
+              <span class="sheet-head__title">Ryoku Aesthetic</span>
+              <span class="sheet-head__lead"></span>
+              <span class="sheet-head__glyph jp-opt">美</span>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-row__label">Japanese Kanji &amp; Marginalia</div>
+                <span class="setting-row__sub">Watermarks (力/対/具) &amp; motto</span>
+              </div>
+              <button class="toggle-ascii on" id="togJp" onclick="toggleAttr('data-jp', this)">[ ON ]</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-row__label">Registration Corner Ticks</div>
+                <span class="setting-row__sub">1px ┌ ┐ └ ┘ marks on plates</span>
+              </div>
+              <button class="toggle-ascii on" id="togTicks" onclick="toggleAttr('data-ticks', this)">[ ON ]</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-row__label">Editorial Film Grain</div>
+                <span class="setting-row__sub">Subtle 4.5% paper noise</span>
+              </div>
+              <button class="toggle-ascii on" id="togGrain" onclick="toggleAttr('data-grain', this)">[ ON ]</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-row__label">ASCII Wave Ripple Field</div>
+                <span class="setting-row__sub">Interactive Home backdrop</span>
+              </div>
+              <button class="toggle-ascii on" id="togWave" onclick="toggleWave(this)">[ ON ]</button>
+            </div>
+          </div>
+
+          <div class="sc-card">
+            <div class="sheet-head" style="margin-bottom:8px">
+              <span class="sheet-head__n">02</span>
+              <span class="sheet-head__title">Wallpaper Switcher</span>
+              <span class="sheet-head__lead"></span>
+              <span class="sheet-head__glyph jp-opt">景</span>
+            </div>
+            <div class="wp-ctrl-grid">
+              <button class="btn s-sm" data-wp-preset="seigaiha" onclick="setWallpaperPreset('seigaiha')">青海波 Seigaiha</button>
+              <button class="btn s-sm" data-wp-preset="asanoha" onclick="setWallpaperPreset('asanoha')">麻の葉 Asanoha</button>
+              <button class="btn s-sm" data-wp-preset="torii-grid" onclick="setWallpaperPreset('torii-grid')">鳥居 Torii</button>
+              <button class="btn s-sm" data-wp-preset="sumi-dots" onclick="setWallpaperPreset('sumi-dots')">墨点 Sumi</button>
+            </div>
+            <div style="display:flex;gap:5px;margin-bottom:8px">
+              <input type="file" id="wpFileInput" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none" onchange="onUploadWallpaper(event)" />
+              <button class="btn v-solid s-sm" style="flex:1" onclick="document.getElementById('wpFileInput').click()">Upload Image...</button>
+              <button class="btn s-sm" onclick="clearWallpaper()">Off</button>
+            </div>
+            <div class="wp-range">
+              <div class="wp-range__head"><span>OPACITY</span><span id="wpOpVal" class="tnum">34%</span></div>
+              <input type="range" min="5" max="90" value="34" oninput="updateWpSlider('opacity', this.value)" />
+            </div>
+            <div class="wp-range">
+              <div class="wp-range__head"><span>BLUR</span><span id="wpBlurVal" class="tnum">0px</span></div>
+              <input type="range" min="0" max="24" value="0" oninput="updateWpSlider('blur', this.value)" />
+            </div>
+            <div class="wp-range">
+              <div class="wp-range__head"><span>DARK SCRIM</span><span id="wpDimVal" class="tnum">38%</span></div>
+              <input type="range" min="0" max="85" value="38" oninput="updateWpSlider('dim', this.value)" />
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px">
+              <button class="btn s-sm" onclick="setWallpaperFit('cover')">Cover</button>
+              <button class="btn s-sm" onclick="setWallpaperFit('contain')">Contain</button>
+              <button class="btn s-sm" onclick="setWallpaperFit('tile')">Tile</button>
+            </div>
+          </div>
+
+          <div class="sc-card">
+            <div class="sheet-head" style="margin-bottom:8px">
+              <span class="sheet-head__n">03</span>
+              <span class="sheet-head__title">Edition Palette</span>
+              <span class="sheet-head__lead"></span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <button class="btn s-sm" onclick="setEdition('amaterasu', event)">天照 Amaterasu</button>
+              <button class="btn s-sm" onclick="setEdition('void', event)">虚無 Void</button>
+              <button class="btn s-sm" onclick="setEdition('fedora', event)">青嵐 Fedora</button>
+              <button class="btn s-sm" onclick="setEdition('nixos', event)">紫雲 NixOS</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+    const EDITIONS = {
+      amaterasu: { name: 'Amaterasu', kanji: '天照', bg: '力', ink: [205, 196, 186], wave: [206, 94, 50] },
+      void:      { name: 'Void',      kanji: '虚無', bg: '無', ink: [193, 202, 196], wave: [109, 175, 140] },
+      fedora:    { name: 'Fedora',    kanji: '青嵐', bg: '嵐', ink: [191, 201, 209], wave: [110, 165, 207] },
+      nixos:     { name: 'NixOS',     kanji: '紫雲', bg: '雲', ink: [196, 198, 210], wave: [146, 153, 211] },
+    };
+
+    let currentEdition = 'amaterasu';
+    let waveEnabled = true;
+
+    function setEdition(id, ev) {
+      if (!EDITIONS[id]) return;
+      currentEdition = id;
+      document.documentElement.setAttribute('data-edition', id);
+      document.getElementById('editionNameHero').textContent = EDITIONS[id].name;
+      document.getElementById('editionKanjiFoot').textContent = EDITIONS[id].kanji;
+      document.getElementById('bgKanji').textContent = EDITIONS[id].bg;
+
+      document.querySelectorAll('.ed-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.ed === id);
+      });
+      if (wpState.mode === 'preset') setWallpaperPreset(wpState.preset);
+
+      // Signature Ryoku radial edition flood ring
+      if (ev && ev.clientX) {
+        const flood = document.createElement('div');
+        flood.className = 'edition-flood';
+        const ring = document.createElement('div');
+        ring.className = 'edition-flood__ring';
+        const maxD = Math.hypot(window.innerWidth, window.innerHeight) * 2.2;
+        ring.style.width = maxD + 'px';
+        ring.style.height = maxD + 'px';
+        ring.style.left = ev.clientX + 'px';
+        ring.style.top = ev.clientY + 'px';
+        flood.appendChild(ring);
+        document.body.appendChild(flood);
+        setTimeout(() => flood.remove(), 560);
+      }
+    }
+
+    function setView(view) {
+      const isHome = view === 'home';
+      document.getElementById('homeView').classList.toggle('is-hidden', !isHome);
+      document.getElementById('chatView').classList.toggle('is-active', !isHome);
+      document.getElementById('tabHome').classList.toggle('active', isHome);
+      document.getElementById('tabChat').classList.toggle('active', !isHome);
+      document.getElementById('crumbLabel').textContent = isHome ? 'cover · 力' : 'ryoku-ascii-ui · 対';
+      document.getElementById('bgKanji').textContent = isHome ? EDITIONS[currentEdition].bg : '対';
+      closePopovers();
+    }
+
+    function toggleSidecar() {
+      const shell = document.getElementById('appShell');
+      const collapsed = shell.classList.toggle('sidecar-collapsed');
+      document.getElementById('btnToggleSidecar').classList.toggle('is-on', !collapsed);
+      setTimeout(resizeWave, 200);
+    }
+
+    function switchSidecarTab(tab) {
+      const shell = document.getElementById('appShell');
+      if (shell.classList.contains('sidecar-collapsed')) toggleSidecar();
+      document.querySelectorAll('.sc-tab').forEach(b => b.classList.toggle('active', b.dataset.sc === tab));
+      document.querySelectorAll('.sc-pane').forEach(p => p.classList.toggle('active', p.id === 'sc-' + tab));
+    }
+
+    function openPopover(which) {
+      const p1 = document.getElementById('popPeriodic');
+      const p2 = document.getElementById('popEffort');
+      if (which === 'periodic') {
+        p2.classList.remove('open');
+        p1.classList.toggle('open');
+      } else {
+        p1.classList.remove('open');
+        p2.classList.toggle('open');
+      }
+    }
+    function closePopovers() {
+      document.getElementById('popPeriodic').classList.remove('open');
+      document.getElementById('popEffort').classList.remove('open');
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.composer')) closePopovers();
+    });
+
+    function selectModel(name, el) {
+      document.getElementById('modelLabel').textContent = name;
+      document.querySelectorAll('.el-tile').forEach(t => t.classList.remove('selected'));
+      el.classList.add('selected');
+      closePopovers();
+    }
+
+    function renderEffortMatrix(level) {
+      const m = document.getElementById('effortMatrix');
+      m.innerHTML = '';
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 16; col++) {
+          const d = document.createElement('div');
+          const active = col < level;
+          d.className = 'dm-dot' + (active ? (col >= level - 3 ? ' hot' : ' on') : '');
+          m.appendChild(d);
+        }
+      }
+    }
+    function setEffort(label, count) {
+      document.getElementById('effortLabel').textContent = label;
+      const dots = { LOW: '[·...]', MED: '[::..]', HIGH: '[:::·]', MAX: '[::::]' };
+      document.getElementById('effortDots').textContent = dots[label] || '[:::·]';
+      renderEffortMatrix(count);
+      closePopovers();
+    }
+    renderEffortMatrix(13);
+
+    function insertSlash(cmd) {
+      const ta = document.getElementById('composerInput');
+      ta.value = cmd + ta.value.replace(/^\/\w+\s*/, '');
+      ta.focus();
+    }
+
+    const mascotMoods = ['[•_•]', '[•‿•]', '[>_<]', '[¬_¬]', '[✦_✦]', '[・ω・]'];
+    let mascotIdx = 0;
+    function pokeMascot() {
+      mascotIdx = (mascotIdx + 1) % mascotMoods.length;
+      document.getElementById('asciiMascot').textContent = mascotMoods[mascotIdx];
+    }
+
+    function toggleAttr(attr, btn) {
+      const cur = document.documentElement.getAttribute(attr) === 'on';
+      document.documentElement.setAttribute(attr, cur ? 'off' : 'on');
+      btn.classList.toggle('on', !cur);
+      btn.textContent = !cur ? '[ ON ]' : '[ OFF ]';
+    }
+
+    const wpState = { mode: 'off', preset: 'seigaiha', customUrl: '', fit: 'cover' };
+
+    function buildPresetSvgUrl(preset, ed) {
+      const p = EDITIONS[ed] || EDITIONS.amaterasu;
+      const ink = `rgb(${p.ink.join(',')})`;
+      const sun = `rgb(${p.wave.join(',')})`;
+      let svg = '';
+      if (preset === 'seigaiha') {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48" viewBox="0 0 96 48"><g fill="none" stroke="${ink}" stroke-width="0.9" opacity="0.55"><path d="M0 48a24 24 0 0 1 48 0M6 48a18 18 0 0 1 36 0M12 48a12 12 0 0 1 24 0M18 48a6 6 0 0 1 12 0"/><path d="M48 48a24 24 0 0 1 48 0M54 48a18 18 0 0 1 36 0M60 48a12 12 0 0 1 24 0M66 48a6 6 0 0 1 12 0"/><path d="M24 24a24 24 0 0 1 48 0M30 24a18 18 0 0 1 36 0M36 24a12 12 0 0 1 24 0"/></g><path d="M42 24a6 6 0 0 1 12 0" fill="none" stroke="${sun}" stroke-width="1" opacity="0.8"/></svg>`;
+      } else if (preset === 'asanoha') {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><g fill="none" stroke="${ink}" stroke-width="0.8" opacity="0.52"><path d="M0 0L80 80M80 0L0 80M40 0V80M0 40H80"/><path d="M40 0L80 40L40 80L0 40Z"/><path d="M40 0L53.3 26.7L80 40L53.3 53.3L40 80L26.7 53.3L0 40L26.7 26.7Z"/></g><circle cx="40" cy="40" r="1.8" fill="${sun}" opacity="0.85"/></svg>`;
+      } else if (preset === 'torii-grid') {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800"><defs><pattern id="g" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" stroke="${ink}" stroke-width="0.6" opacity="0.18"/></pattern></defs><rect width="1280" height="800" fill="url(#g)"/><circle cx="960" cy="360" r="230" fill="none" stroke="${ink}" stroke-width="1" opacity="0.3"/><circle cx="960" cy="360" r="150" fill="none" stroke="${sun}" stroke-width="1.2" opacity="0.5"/><g fill="none" stroke="${ink}" stroke-width="2" opacity="0.45"><path d="M810 280 Q960 296 1110 280"/><path d="M838 320 H1082"/><path d="M884 288 V520 M1036 288 V520"/></g></svg>`;
+      } else {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><defs><pattern id="d" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="0.9" fill="${ink}" opacity="0.4"/></pattern></defs><rect width="1200" height="800" fill="url(#d)"/><circle cx="920" cy="400" r="300" fill="none" stroke="${ink}" stroke-width="0.9" stroke-dasharray="3 7" opacity="0.4"/><circle cx="920" cy="400" r="210" fill="none" stroke="${sun}" stroke-width="1.1" opacity="0.55"/></svg>`;
+      }
+      return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+    }
+
+    function setWallpaperPreset(preset) {
+      wpState.mode = 'preset';
+      wpState.preset = preset;
+      const fit = preset === 'seigaiha' || preset === 'asanoha' ? 'tile' : 'cover';
+      document.documentElement.setAttribute('data-wp', 'on');
+      document.documentElement.style.setProperty('--wp-img', buildPresetSvgUrl(preset, currentEdition));
+      setWallpaperFit(fit);
+      document.querySelectorAll('[data-wp-preset]').forEach(b => b.classList.toggle('v-sun', b.dataset.wpPreset === preset));
+    }
+
+    function onUploadWallpaper(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        wpState.mode = 'custom';
+        wpState.customUrl = String(reader.result || '');
+        document.documentElement.setAttribute('data-wp', 'on');
+        document.documentElement.style.setProperty('--wp-img', `url("${wpState.customUrl.replace(/["\\]/g, '\\$&')}")`);
+        setWallpaperFit('cover');
+        document.querySelectorAll('[data-wp-preset]').forEach(b => b.classList.remove('v-sun'));
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearWallpaper() {
+      wpState.mode = 'off';
+      document.documentElement.setAttribute('data-wp', 'off');
+      document.documentElement.style.setProperty('--wp-img', 'none');
+      document.querySelectorAll('[data-wp-preset]').forEach(b => b.classList.remove('v-sun'));
+    }
+
+    function updateWpSlider(kind, val) {
+      if (kind === 'opacity') {
+        document.documentElement.style.setProperty('--wp-opacity', String(Number(val) / 100));
+        document.getElementById('wpOpVal').textContent = val + '%';
+      } else if (kind === 'blur') {
+        document.documentElement.style.setProperty('--wp-blur', val + 'px');
+        document.getElementById('wpBlurVal').textContent = val + 'px';
+      } else if (kind === 'dim') {
+        document.documentElement.style.setProperty('--wp-dim', String(Number(val) / 100));
+        document.getElementById('wpDimVal').textContent = val + '%';
+      }
+    }
+
+    function setWallpaperFit(fit) {
+      wpState.fit = fit;
+      document.documentElement.style.setProperty('--wp-size', fit === 'tile' ? 'auto' : fit);
+      document.documentElement.style.setProperty('--wp-repeat', fit === 'tile' ? 'repeat' : 'no-repeat');
+    }
+
+    function toggleWave(btn) {
+      waveEnabled = !waveEnabled;
+      btn.classList.toggle('on', waveEnabled);
+      btn.textContent = waveEnabled ? '[ ON ]' : '[ OFF ]';
+      document.getElementById('ascii-wave').style.opacity = waveEnabled ? '1' : '0';
+    }
+
+    function runDemoScript(kind) {
+      const out = document.getElementById('scriptOut');
+      out.classList.add('show');
+      out.textContent = kind === 'changelog'
+        ? '┌─ LOCAL OUTPUT (0 TOKENS)\n├─ Antigravity v2.36.0 — Ready\n├─ Sidecar 3-Column Dock: OK\n└─ Ryoku 4-Edition Tokens: Synced'
+        : '┌─ STATIC VERIFICATION\n├─ style.css palettes: 4 Ryoku + 5 Stock\n├─ sidecar tokens: MATCH\n└─ 0 errors · 0 warnings';
+    }
+
+    // Populate deterministic 28x3 Ryoku usage heatmap
+    [1, 2, 3].forEach((rowNum) => {
+      const row = document.getElementById('heatmapRow' + rowNum);
+      for (let i = 0; i < 28; i++) {
+        const cell = document.createElement('div');
+        const v = Math.abs(Math.sin(i * 1.7 + rowNum * 2.9));
+        const lvl = v > 0.86 ? 'l4' : v > 0.66 ? 'l3' : v > 0.42 ? 'l2' : v > 0.2 ? 'l1' : '';
+        cell.className = 'hm-cell ' + lvl;
+        row.appendChild(cell);
+      }
+    });
+
+    // Bind sidebar view buttons
+    document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setView(btn.dataset.view);
+        document.querySelectorAll('.nav-item[data-view]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+    document.getElementById('btnNewSession').addEventListener('click', () => setView('home'));
+
+    /* ========================================================================
+       INTERACTIVE RYOKU ASCII MINIMALIST WAVE FIELD (Preview of ripple-core.js)
+       ======================================================================== */
+    const canvas = document.getElementById('ascii-wave');
+    const ctx = canvas.getContext('2d');
+    const GLYPHS = '·.:+-=┌┐└┘╱╲01';
+    const JP_SPARK = '力美無嵐雲リョク';
+    let cols = 0, rows = 0;
+    const cellW = 14, cellH = 18;
+    let mouse = { x: -999, y: -999, active: false };
+    let ripples = [];
+
+    function resizeWave() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(rect.width / cellW);
+      rows = Math.ceil(rect.height / cellH);
+    }
+    window.addEventListener('resize', resizeWave);
+    resizeWave();
+
+    canvas.addEventListener('mousemove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - r.left;
+      mouse.y = e.clientY - r.top;
+      mouse.active = true;
+      if (ripples.length < 6 && Math.random() < 0.25) {
+        ripples.push({ x: mouse.x, y: mouse.y, t: performance.now() });
+      }
+    });
+    canvas.addEventListener('mouseleave', () => { mouse.active = false; });
+
+    function drawWave(now) {
+      requestAnimationFrame(drawWave);
+      if (!waveEnabled || document.getElementById('homeView').classList.contains('is-hidden')) return;
+
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+      ctx.font = '11px "Space Mono", monospace';
+      ctx.textBaseline = 'top';
+
+      const pal = EDITIONS[currentEdition];
+      const useJp = document.documentElement.getAttribute('data-jp') === 'on';
+      ripples = ripples.filter(rp => now - rp.t < 1500);
+      const tSec = now * 0.0007;
+
+      for (let r = 0; r < rows; r++) {
+        const py = r * cellH;
+        for (let c = 0; c < cols; c++) {
+          const px = c * cellW;
+          const base = Math.sin(c * 0.14 + tSec) * Math.cos(r * 0.18 - tSec * 0.7);
+          let energy = 0;
+
+          if (mouse.active) {
+            const d = Math.hypot(px - mouse.x, py - mouse.y);
+            if (d < 130) energy = Math.max(energy, (1 - d / 130) * 0.9);
+          }
+          for (const rp of ripples) {
+            const age = (now - rp.t) / 1500;
+            const radius = age * 260;
+            const d = Math.abs(Math.hypot(px - rp.x, py - rp.y) - radius);
+            if (d < 34) energy = Math.max(energy, (1 - d / 34) * (1 - age));
+          }
+
+          if (base < 0.28 && energy < 0.08) continue;
+
+          const alpha = Math.min(0.88, 0.09 + Math.max(0, base) * 0.12 + energy * 0.75);
+          const mix = Math.min(1, energy * 1.15);
+          const cr = Math.round(pal.ink[0] + (pal.wave[0] - pal.ink[0]) * mix);
+          const cg = Math.round(pal.ink[1] + (pal.wave[1] - pal.ink[1]) * mix);
+          const cb = Math.round(pal.ink[2] + (pal.wave[2] - pal.ink[2]) * mix);
+
+          ctx.fillStyle = `rgba(${cr},${cg},${cb},${alpha.toFixed(3)})`;
+          let ch;
+          if (useJp && energy > 0.52 && ((c * 13 + r * 7) % 11 === 0)) {
+            ch = JP_SPARK[(c + r + Math.floor(tSec * 2)) % JP_SPARK.length];
+          } else {
+            const idx = Math.floor(Math.abs(Math.sin(c * 3.1 + r * 5.7 + Math.floor(tSec * 1.5))) * GLYPHS.length);
+            ch = GLYPHS[idx % GLYPHS.length];
+          }
+          ctx.fillText(ch, px, py);
+        }
+      }
+    }
+    requestAnimationFrame(drawWave);
+  </script>
+</body>
+</html>
