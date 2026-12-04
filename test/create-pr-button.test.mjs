@@ -172,9 +172,12 @@ test('Studio registers POST /api/pr/create and renders Changes + Create PR contr
   assert.equal(routes.get('/api/pr/create'), 'POST');
 
   const html = fs.readFileSync(new URL('../sidecars/studio/index.html', import.meta.url), 'utf8');
-  assert.match(html, /id="cd-changes-section"/);
+  assert.match(html, /id="cd-changes-section"\s+hidden/);
+  assert.match(html, /id="cd-changes-row"\s+hidden/);
+  assert.match(html, /id="cd-pr-split"\s+hidden/);
   assert.match(html, /id="btn-create-pr"/);
   assert.match(html, /id="btn-create-pr-menu"/);
+  assert.match(html, /prSplitEl\.hidden = !hasDiff/);
   assert.match(html, /apiFetch\('\/api\/pr\/create'/);
 
   const scriptStart = html.lastIndexOf('<script>');

@@ -2954,6 +2954,9 @@
       min-width: 0;
       padding: 2px 0;
     }
+    .cd-changes-row[hidden] {
+      display: none !important;
+    }
     .cd-changes-left {
       display: flex;
       align-items: center;
@@ -3017,6 +3020,9 @@
       background: rgba(15, 23, 42, 0.05);
       overflow: hidden;
       flex-shrink: 0;
+    }
+    .cd-pr-split[hidden] {
+      display: none !important;
     }
     :root[data-theme="dark"] .cd-pr-split {
       border-color: rgba(255, 255, 255, 0.14);
@@ -3994,7 +4000,7 @@
           <span class="cd-heading" id="cd-changes-heading">Changes</span>
         </div>
         <div class="cd-changes-list">
-          <div class="cd-changes-row">
+          <div class="cd-changes-row" id="cd-changes-row" hidden>
             <div class="cd-changes-left" id="cd-changes-left">
               <svg class="cd-changes-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M12 7.5v5"/><path d="M9.5 10h5"/><path d="M9.5 16h5"/></svg>
               <span class="cd-changes-repo" id="cd-changes-repo"></span>
@@ -4003,7 +4009,7 @@
                 <span class="cd-diff-del" id="cd-diff-del"></span>
               </span>
             </div>
-            <div class="cd-pr-split" id="cd-pr-split">
+            <div class="cd-pr-split" id="cd-pr-split" hidden>
               <button type="button" class="cd-pr-main-btn" id="btn-create-pr">Create PR</button>
               <span class="cd-pr-split-sep" aria-hidden="true"></span>
               <button type="button" class="cd-pr-caret-btn" id="btn-create-pr-menu" aria-haspopup="menu" aria-expanded="false" title="PR options">
@@ -10576,10 +10582,12 @@
 
       // Changes & Create PR section (Claude Desktop-style)
       const changesSection = document.getElementById('cd-changes-section');
+      const changesRowEl = document.getElementById('cd-changes-row');
       const changesRepoEl = document.getElementById('cd-changes-repo');
       const changesDiffEl = document.getElementById('cd-changes-diff');
       const diffAddEl = document.getElementById('cd-diff-add');
       const diffDelEl = document.getElementById('cd-diff-del');
+      const prSplitEl = document.getElementById('cd-pr-split');
       const createPrBtn = document.getElementById('btn-create-pr');
       const createPrMenuBtn = document.getElementById('btn-create-pr-menu');
       const prCardEl = document.getElementById('cd-pr-card');
@@ -10590,40 +10598,53 @@
       const prCopyBtn = document.getElementById('btn-pr-copy');
       const prMoreBtn = document.getElementById('btn-pr-more');
       const changes = data?.changes || null;
-      const showChanges = Boolean(env.workspaceName && (changes ? changes.isGitRepo : env.branch));
+      const addCount = Math.max(0, Number(changes?.additions || 0) || 0);
+      const delCount = Math.max(0, Number(changes?.deletions || 0) || 0);
+      const changedFilesCount = Math.max(0, Number(changes?.changedFiles || 0) || 0);
+      const hasDiff = Boolean(changes?.isGitRepo && (changes?.hasChanges || addCount > 0 || delCount > 0 || changedFilesCount > 0));
+      const pr = changes?.isGitRepo && changes?.pr && changes.pr.number ? changes.pr : null;
+      const showChanges = Boolean(env.workspaceName && (hasDiff || pr));
 
       setText('cd-changes-heading', ic.changesHeading);
       if (createPrBtn) {
         if (!prTriggerBusy) createPrBtn.textContent = ic.createPrBtn;
         createPrBtn.title = ic.createPrTip;
-        createPrBtn.disabled = isConversationUnbound || prTriggerBusy;
+        createPrBtn.disabled = isConversationUnbound || prTriggerBusy || !hasDiff;
       }
       if (createPrMenuBtn) {
         createPrMenuBtn.title = ic.createPrMenuTip;
-        createPrMenuBtn.disabled = isConversationUnbound || prTriggerBusy;
+        createPrMenuBtn.disabled = isConversationUnbound || prTriggerBusy || !hasDiff;
+      }
+      if (prSplitEl) {
+        prSplitEl.hidden = !hasDiff;
+      }
+      if (changesRowEl) {
+        changesRowEl.hidden = !hasDiff;
+      }
+      if (!hasDiff && envPopoverKind === 'pr') {
+        closeEnvPopover();
       }
       if (changesSection) {
         changesSection.hidden = !showChanges;
       }
       if (showChanges) {
-        if (changesRepoEl) {
-          changesRepoEl.textContent = env.workspaceName || '';
-          changesRepoEl.title = env.fullPath || env.workspaceName || '';
-        }
-        const addCount = Math.max(0, Number(changes?.additions || 0) || 0);
-        const delCount = Math.max(0, Number(changes?.deletions || 0) || 0);
-        if (changesDiffEl && diffAddEl && diffDelEl) {
-          if (addCount > 0 || delCount > 0) {
-            changesDiffEl.hidden = false;
-            diffAddEl.textContent = `+${addCount.toLocaleString()}`;
-            diffDelEl.textContent = `−${delCount.toLocaleString()}`;
-          } else {
-            changesDiffEl.hidden = true;
-            diffAddEl.textContent = '';
-            diffDelEl.textContent = '';
+        if (hasDiff) {
+          if (changesRepoEl) {
+            changesRepoEl.textContent = env.workspaceName || '';
+            changesRepoEl.title = env.fullPath || env.workspaceName || '';
+          }
+          if (changesDiffEl && diffAddEl && diffDelEl) {
+            if (addCount > 0 || delCount > 0) {
+              changesDiffEl.hidden = false;
+              diffAddEl.textContent = `+${addCount.toLocaleString()}`;
+              diffDelEl.textContent = `−${delCount.toLocaleString()}`;
+            } else {
+              changesDiffEl.hidden = true;
+              diffAddEl.textContent = '';
+              diffDelEl.textContent = '';
+            }
           }
         }
-        const pr = changes?.pr && changes.pr.number ? changes.pr : null;
         if (prCardEl) {
           if (pr) {
             prCardEl.hidden = false;
