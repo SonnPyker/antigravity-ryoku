@@ -7253,6 +7253,17 @@ html[data-ag-cs-style] .ag-cs-uc-all-btn {
 html[data-ag-cs-style] .ag-cs-uc-icon-btn {
   color: var(--ryoku-ink-muted, #958f87);
 }
+html[data-ag-cs-style] .ag-cs-uc-icon-btn.is-cooldown {
+  opacity: 0.45;
+}
+html[data-ag-cs-style] .ag-cs-uc-icon-btn.is-refreshing {
+  opacity: 0.65;
+  animation: ag-cs-uc-spin 0.9s linear infinite;
+}
+@keyframes ag-cs-uc-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 html[data-ag-cs-style] .ag-cs-uc-icon-btn:hover,
 html[data-ag-cs-style] .ag-cs-uc-all-btn:hover {
   color: var(--ag-cs-accent, #ce5e32);

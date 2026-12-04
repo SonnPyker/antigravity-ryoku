@@ -2372,6 +2372,7 @@
   let quotaRequestGen = 0;
   let lastManualQuotaRefreshAt = 0;
   let manualQuotaSnapshot = null; // { raw, fetchedAt, userConfigsAtFetch }
+  let hostModelApiSeenMeta = null; // { raw, updatedAt, userQuotaFp }
   let quotaCacheSource = 'none'; // 'modelQuotaApi' | 'userStatus' | 'manual' | 'none'
   let quotaCacheUpdatedAt = 0;
   let quotaPassiveSig = null;
@@ -2634,6 +2635,47 @@
     return m > 0 ? (s > 0 ? `${m}m ${s}s` : `${m}m`) : `${s}s`;
   }
 
+  function computeModelConfigsQuotaFingerprint(modelConfigs) {
+    if (!Array.isArray(modelConfigs) || modelConfigs.length === 0) return '';
+    const parts = [];
+    for (let i = 0; i < modelConfigs.length; i += 1) {
+      const m = modelConfigs[i];
+      if (!m || m.disabled) continue;
+      const frac = m.quotaInfo && typeof m.quotaInfo.remainingFraction === 'number'
+        ? Math.round(m.quotaInfo.remainingFraction * 10000)
+        : -1;
+      const rst = m.quotaInfo?.resetTime
+        ? (typeof m.quotaInfo.resetTime === 'object' ? String(m.quotaInfo.resetTime.seconds ?? '') : String(m.quotaInfo.resetTime))
+        : '';
+      parts.push(`${m.modelId || m.label || i}:${frac}:${rst}`);
+    }
+    return parts.join('|');
+  }
+
+  function isCompactUsageCacheStale(card, data) {
+    if (quotaCacheSource !== 'modelQuotaApi' && quotaCacheSource !== 'manual') return true;
+    const nowMs = Date.now();
+    if (!(quotaCacheUpdatedAt > 0) || nowMs - quotaCacheUpdatedAt >= QUOTA_MANUAL_REFRESH_COOLDOWN_MS) {
+      return true;
+    }
+    if (quotaCacheSource === 'modelQuotaApi' && hostModelApiSeenMeta) {
+      const curFp = computeModelConfigsQuotaFingerprint(quotaPassiveSig?.modelConfigs);
+      if (curFp && hostModelApiSeenMeta.userQuotaFp && curFp !== hostModelApiSeenMeta.userQuotaFp) {
+        return true;
+      }
+    }
+    const activeQ = getActiveQuotaForInfo(data, card) || cachedQuotaData?.groups?.[0] || null;
+    if (!activeQ || activeQ.isPerModelFallback) return true;
+    const nowSec = Math.floor(nowMs / 1000);
+    if (activeQ.b5h && !activeQ.b5h.disabled && activeQ.b5h.resetSeconds > 0 && activeQ.b5h.resetSeconds <= nowSec) {
+      return true;
+    }
+    if (activeQ.bWeek && !activeQ.bWeek.disabled && activeQ.bWeek.resetSeconds > 0 && activeQ.bWeek.resetSeconds <= nowSec) {
+      return true;
+    }
+    return false;
+  }
+
   // Strictly passive quota reader: reads Antigravity host Redux cache (`modelQuotaApi.queries`
   // or `userStatus.cascadeModelConfigData.clientModelConfigs`) with zero RPC calls or timers.
   function syncPassiveQuotaCache(forceRecompute = false) {
@@ -2663,11 +2705,21 @@
         ? usageCore.extractHostQuotaCache(st)
         : { raw: null, source: 'none', updatedAt: 0, readFailed: false, cacheKey: '' };
 
+    if (
+      hostCache.source === 'modelQuotaApi' &&
+      (!hostModelApiSeenMeta ||
+        hostModelApiSeenMeta.raw !== hostCache.raw ||
+        hostModelApiSeenMeta.updatedAt !== (hostCache.updatedAt || 0))
+    ) {
+      hostModelApiSeenMeta = {
+        raw: hostCache.raw,
+        updatedAt: hostCache.updatedAt || 0,
+        userQuotaFp: computeModelConfigsQuotaFingerprint(modelConfigsRef),
+      };
+    }
+
     const manualGroups = manualQuotaSnapshot?.raw?.response?.groups || manualQuotaSnapshot?.raw?.groups || [];
     const hasManualGroups = Array.isArray(manualGroups) && manualGroups.length > 0;
-    const manualExpired =
-      Boolean(manualQuotaSnapshot) &&
-      Math.max(0, Date.now() - Number(manualQuotaSnapshot.fetchedAt || 0)) >= QUOTA_MANUAL_REFRESH_COOLDOWN_MS;
     const hostUserStatusUpdated = Boolean(
       manualQuotaSnapshot &&
         hostCache.source === 'userStatus' &&
@@ -2676,7 +2728,7 @@
     );
     const hostHasNewerApi =
       hostCache.source === 'modelQuotaApi' &&
-      (!manualQuotaSnapshot || hostCache.updatedAt >= manualQuotaSnapshot.fetchedAt || manualExpired);
+      (!manualQuotaSnapshot || hostCache.updatedAt >= manualQuotaSnapshot.fetchedAt);
 
     let chosenRaw = null;
     let chosenSource = 'none';
@@ -2686,7 +2738,7 @@
       chosenRaw = hostCache.raw;
       chosenSource = 'modelQuotaApi';
       chosenUpdatedAt = hostCache.updatedAt || 0;
-    } else if (hostCache.source === 'userStatus' && (hostUserStatusUpdated || manualExpired)) {
+    } else if (hostCache.source === 'userStatus' && hostUserStatusUpdated) {
       chosenRaw = null;
       chosenSource = 'userStatus';
       chosenUpdatedAt = 0;
@@ -4940,13 +4992,27 @@
       const activeFeedback = quotaFeedback && Date.now() < quotaFeedback.until ? quotaFeedback : null;
       if (isRyokuPalette(getEffectivePalette()) && cfg.turnBadges === false && !compactUsageExpanded) {
         const primaryGroup = activeQuota || groups[0] || null;
-        const b5h = primaryGroup?.b5h && !primaryGroup.b5h.disabled ? primaryGroup.b5h : null;
-        const bWeek = primaryGroup?.bWeek && !primaryGroup.bWeek.disabled ? primaryGroup.bWeek : null;
-        const rem5h = b5h ? b5h.remainingPct : (typeof primaryGroup?.effectiveRemainingPct === 'number' ? primaryGroup.effectiveRemainingPct : null);
+        const isFallbackOnly = Boolean(primaryGroup?.isPerModelFallback);
+        const b5h =
+          primaryGroup?.b5h && !primaryGroup.b5h.disabled && typeof primaryGroup.b5h.remainingPct === 'number'
+            ? primaryGroup.b5h
+            : null;
+        const bWeek =
+          primaryGroup?.bWeek && !primaryGroup.bWeek.disabled && typeof primaryGroup.bWeek.remainingPct === 'number'
+            ? primaryGroup.bWeek
+            : null;
+        const rem5h = b5h
+          ? b5h.remainingPct
+          : !isFallbackOnly && !bWeek && typeof primaryGroup?.effectiveRemainingPct === 'number'
+          ? primaryGroup.effectiveRemainingPct
+          : null;
         const used5h = rem5h !== null ? Math.max(0, Math.min(100, Math.round(100 - rem5h))) : 0;
+        const pct5hText = rem5h !== null ? `${used5h}%` : '—';
         const r5hRaw = b5h ? fmtBucketReset(b5h, lang) : '';
         const sub5h = rem5h === null
-          ? (isZh() ? '点击右上角刷新配额' : 'Click refresh to load')
+          ? isQuotaRefreshing
+            ? (ui.quotaRefreshingLabel || (isZh() ? '正在刷新…' : 'Refreshing…'))
+            : (isZh() ? '点击右上角刷新配额' : 'Click refresh to load')
           : used5h === 0 && !r5hRaw
           ? (isZh() ? '发送首条消息后开始计时' : 'Starts on first message')
           : r5hRaw
@@ -4954,14 +5020,20 @@
           : (isZh() ? '5 小时滚动窗口' : '5-hour rolling window');
         const col5h = used5h >= 90 ? '#e06c65' : used5h >= 70 ? '#d89b56' : 'var(--ag-cs-accent, #ce5e32)';
 
-        let row2Title = isZh() ? '每周 · 所有模型' : 'Weekly · all models';
+        let row2Title = isFallbackOnly
+          ? (isZh() ? '模型配额' : 'Model quota')
+          : (isZh() ? '每周 · 所有模型' : 'Weekly · all models');
         let usedRow2 = 0;
         let subRow2 = '';
         let colRow2 = 'var(--ag-cs-accent, #ce5e32)';
         if (bWeek) {
           usedRow2 = Math.max(0, Math.min(100, Math.round(100 - bWeek.remainingPct)));
           const rW = fmtBucketReset(bWeek, lang);
-          subRow2 = rW ? (isZh() ? `重置于 ${rW}` : `Resets ${rW}`) : (isZh() ? '每周配额' : 'Weekly quota');
+          subRow2 = rW
+            ? (isZh() ? `重置于 ${rW}` : `Resets ${rW}`)
+            : isFallbackOnly
+            ? (isZh() ? '本地缓存' : 'Local cache')
+            : (isZh() ? '每周配额' : 'Weekly quota');
           colRow2 = usedRow2 >= 90 ? '#e06c65' : usedRow2 >= 70 ? '#d89b56' : 'var(--ag-cs-accent, #ce5e32)';
         } else {
           row2Title = isZh() ? '当前会话 · 上下文' : 'Current session · context';
@@ -4981,7 +5053,7 @@
           <div class="ag-cs-uc-head">
             <span class="ag-cs-uc-title">${escapeHtml(headerLabel)}</span>
             <div class="ag-cs-uc-actions">
-              <button type="button" class="ag-cs-uc-icon-btn${cd.inCooldown ? ' is-cooldown' : ''}" data-ctx-act="refresh-quota" title="${escapeHtml(refreshQuotaTitle)}">↻</button>
+              <button type="button" class="ag-cs-uc-icon-btn${cd.inCooldown ? ' is-cooldown' : ''}${isQuotaRefreshing ? ' is-refreshing' : ''}" data-ctx-act="refresh-quota" title="${escapeHtml(isQuotaRefreshing ? (ui.quotaRefreshingLabel || 'Refreshing…') : refreshQuotaTitle)}">↻</button>
               <button type="button" class="ag-cs-uc-all-btn" data-ctx-act="expand-usage">${escapeHtml(viewAllLabel)}</button>
             </div>
           </div>
@@ -4990,9 +5062,9 @@
             <div class="ag-cs-uc-label">${escapeHtml(limit5hLabel)}</div>
             <div class="ag-cs-uc-meta">
               <span class="ag-cs-uc-sub">${escapeHtml(sub5h)}</span>
-              <span class="ag-cs-uc-pct">${used5h}%</span>
+              <span class="ag-cs-uc-pct">${pct5hText}</span>
             </div>
-            <div class="ag-cs-uc-track"><span style="width:${used5h}%;background:${col5h}"></span></div>
+            <div class="ag-cs-uc-track"><span style="width:${rem5h !== null ? used5h : 0}%;background:${col5h}"></span></div>
           </div>
           <div class="ag-cs-uc-row">
             <div class="ag-cs-uc-label">${escapeHtml(row2Title)}</div>
@@ -5017,7 +5089,12 @@
             } else if (act === 'refresh-quota') {
               const curLang = getLang();
               const curUi = uiText(curLang);
-              fetchModelQuotas(true, { manual: true }).then((qRes) => {
+              const qProm = refreshQuotaManually();
+              if (quotaFetchPromise && openPopover === pop && pop.isConnected) {
+                renderContextPopoverContent(pop, activeTrajCache.get(cascadeId)?.data || data, cascadeId);
+                if (openPopoverAnchor) positionPopoverAboveAnchor(pop, openPopoverAnchor);
+              }
+              qProm.then((qRes) => {
                 if (destroyed || !qRes || qRes.status === 'aborted') return;
                 if (qRes.status === 'cooldown') {
                   const waitS = formatQuotaCooldownWait(qRes.remainingSec, curLang);
@@ -5025,11 +5102,23 @@
                     typeof curUi.quotaCooldownMsg === 'function' ? curUi.quotaCooldownMsg(waitS) : `Available again in ${waitS}`,
                     'cooldown'
                   );
-                } else if (qRes.status === 'ok') {
-                  setQuotaFeedback(curUi.quotaRefreshOk || 'Quotas refreshed', 'ok');
+                } else if (qRes.status === 'unavailable' || qRes.status === 'empty') {
+                  setQuotaFeedback(
+                    curUi.quotaRefreshUnavailable || 'Manual refresh is temporarily unavailable; showing local cache',
+                    'info'
+                  );
+                } else if (qRes.status === 'error') {
+                  setQuotaFeedback(curUi.actionFailedLabel || '✕ Failed', 'info');
+                } else if (qRes.status === 'refreshed') {
+                  setQuotaFeedback(curUi.quotaSourceManual || (isZh() ? '已刷新' : 'Refreshed'), 'ok', 2200);
+                  scheduleSync();
+                  if (openPsDrawer && openPsDrawer.isConnected && typeof openPsDrawer._agCsRefreshContent === 'function') {
+                    openPsDrawer._agCsRefreshContent();
+                  }
                 }
                 if (openPopover === pop && pop.isConnected) {
-                  renderContextPopoverContent(pop, data, cascadeId);
+                  const latest = activeTrajCache.get(cascadeId)?.data || data;
+                  renderContextPopoverContent(pop, latest, cascadeId);
                   if (openPopoverAnchor) positionPopoverAboveAnchor(pop, openPopoverAnchor);
                 }
               });
@@ -5342,6 +5431,37 @@
     renderContextPopoverContent(pop, data, cascadeId);
     document.body.appendChild(pop);
     positionPopoverAboveAnchor(pop, anchor);
+
+    const card = anchor?.closest?.('.surface-composer-card') || inputBox?.querySelector?.('.surface-composer-card') || null;
+    if (
+      isRyokuPalette(getEffectivePalette()) &&
+      cfg.turnBadges === false &&
+      activeHudTab === 'quotas' &&
+      !compactUsageExpanded &&
+      !quotaFetchPromise &&
+      !getQuotaManualCooldown().inCooldown &&
+      isCompactUsageCacheStale(card, data)
+    ) {
+      const qProm = refreshQuotaManually();
+      if (quotaFetchPromise && openPopover === pop && pop.isConnected) {
+        renderContextPopoverContent(pop, activeTrajCache.get(cascadeId)?.data || data, cascadeId);
+        positionPopoverAboveAnchor(pop, anchor);
+      }
+      qProm.then((qRes) => {
+        if (destroyed || !qRes || qRes.status === 'aborted') return;
+        if (qRes.status === 'refreshed') {
+          scheduleSync();
+          if (openPsDrawer && openPsDrawer.isConnected && typeof openPsDrawer._agCsRefreshContent === 'function') {
+            openPsDrawer._agCsRefreshContent();
+          }
+        }
+        if (openPopover === pop && pop.isConnected) {
+          const latest = activeTrajCache.get(cascadeId)?.data || data;
+          renderContextPopoverContent(pop, latest, cascadeId);
+          positionPopoverAboveAnchor(pop, anchor);
+        }
+      });
+    }
 
     if (cascadeId) {
       fetchActiveConvo(cascadeId, true).then((fresh) => {
@@ -19114,6 +19234,7 @@
     quotaFetchPromise = null;
     lastManualQuotaRefreshAt = 0;
     manualQuotaSnapshot = null;
+    hostModelApiSeenMeta = null;
     quotaCacheSource = 'none';
     quotaCacheUpdatedAt = 0;
     quotaPassiveSig = null;

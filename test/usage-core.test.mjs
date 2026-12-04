@@ -1200,4 +1200,50 @@ test('per-model fallback preserves model identity without cross-model mismatch, 
 
   // Unlisted Claude model must NOT fall back to Sonnet's 90% per-model pool
   assert.equal(usageCore.getActiveQuotaInfo(norm, 'Claude Haiku 4.5'), null);
+
+  // 2. readFailed / rejected modelQuotaApi entries must fall back to userStatus, and 5h-only groups must not alias bWeek to b5h
+  const failedApiFallback = usageCore.extractHostQuotaCache({
+    modelQuotaApi: {
+      queries: {
+        all: {
+          status: 'fulfilled',
+          endpointName: 'getModelQuota',
+          fulfilledTimeStamp: 3000,
+          data: {
+            readFailed: true,
+            groups: [{ displayName: 'Gemini Models', buckets: [{ window: '5h', remaining: { case: 'remainingFraction', value: 1 } }] }],
+          },
+        },
+        rejectedKey: {
+          status: 'rejected',
+          endpointName: 'getModelQuota',
+          fulfilledTimeStamp: 4000,
+          data: {
+            groups: [{ displayName: 'Gemini Models', buckets: [{ window: '5h', remaining: { case: 'remainingFraction', value: 1 } }] }],
+          },
+        },
+      },
+    },
+    userStatus: nestedState.userStatus,
+  });
+  assert.equal(failedApiFallback.source, 'userStatus', 'readFailed/rejected modelQuotaApi queries must fall back to userStatus');
+
+  const only5hNorm = usageCore.normalizeQuotaData(
+    {
+      groups: [
+        {
+          displayName: 'Gemini Models',
+          buckets: [{ bucketId: 'b5h', window: '5h', remainingFraction: 0.62, resetTime: { seconds: futureSec, nanos: 0 } }],
+        },
+      ],
+    },
+    null,
+    null,
+    'en',
+  );
+  assert.equal(Math.round(only5hNorm.groups[0].b5h.remainingPct), 62);
+  assert.equal(only5hNorm.groups[0].bWeek, null, '5h-only pool must not alias bWeek to b5h');
+  const active5hOnly = usageCore.getActiveQuotaInfo(only5hNorm, 'Gemini 4 Neon (High)');
+  assert.equal(active5hOnly?.bWeek, null, 'getActiveQuotaInfo must not alias bWeek to b5h');
+  assert.equal(active5hOnly?.isPerModelFallback, false);
 });

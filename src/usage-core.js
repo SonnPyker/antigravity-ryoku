@@ -2073,8 +2073,11 @@
           key === 'all' ||
           key.startsWith('getModelQuota(');
         if (!isKnownQuotaQuery) continue;
+        if (entry.status === 'rejected') continue;
         const data = entry.data;
         if (!data || typeof data !== 'object') continue;
+        const failed = Boolean(data.readFailed || data.response?.readFailed);
+        if (failed) continue;
         const groups = Array.isArray(data.response?.groups)
           ? data.response.groups
           : Array.isArray(data.groups)
@@ -2083,7 +2086,6 @@
         if (!groups) continue;
         const hasGroups = groups.length > 0;
         const ts = Number(entry.fulfilledTimeStamp || entry.startedTimeStamp || 0);
-        const failed = Boolean(data.readFailed);
         const better =
           !best ||
           (hasGroups && !bestHasGroups) ||
@@ -2169,6 +2171,8 @@
           remainingPct:
             b.remaining?.case === 'remainingFraction'
               ? Math.max(0, Math.min(100, Number(b.remaining.value || 0) * 100))
+              : typeof b.remainingFraction === 'number'
+              ? Math.max(0, Math.min(100, Number(b.remainingFraction) * 100))
               : typeof b.remainingPct === 'number'
               ? b.remainingPct
               : null,
@@ -2178,7 +2182,7 @@
         };
       });
       const b5h = buckets.find((b) => b.window === '5h') || null;
-      const bWeek = buckets.find((b) => b.window === 'weekly') || buckets[0] || null;
+      const bWeek = buckets.find((b) => b.window === 'weekly') || buckets.find((b) => b !== b5h) || null;
       const enabledPcts = buckets.filter((b) => !b.disabled && typeof b.remainingPct === 'number').map((b) => b.remainingPct);
       const anyPcts = buckets.filter((b) => typeof b.remainingPct === 'number').map((b) => b.remainingPct);
       const effectiveRemainingPct = enabledPcts.length
@@ -2371,7 +2375,7 @@
 
     if (preferred && preferred.buckets.length > 0) {
       const b5h = preferred.buckets.find((b) => b.window === '5h') || null;
-      const bWeek = preferred.buckets.find((b) => b.window === 'weekly') || preferred.buckets[0] || null;
+      const bWeek = preferred.buckets.find((b) => b.window === 'weekly') || preferred.buckets.find((b) => b !== b5h) || null;
       const enabledPcts = preferred.buckets
         .filter((b) => !b.disabled && typeof b.remainingPct === 'number')
         .map((b) => b.remainingPct);
@@ -2391,6 +2395,7 @@
         buckets: preferred.buckets,
         effectiveRemainingPct,
         modelQuotaPct: matchedModel?.remainingPct ?? null,
+        isPerModelFallback: Boolean(preferred.isPerModelFallback),
       };
     }
 
@@ -2409,6 +2414,7 @@
         buckets: [],
         effectiveRemainingPct: matchedModel.remainingPct,
         modelQuotaPct: matchedModel.remainingPct,
+        isPerModelFallback: true,
       };
     }
 

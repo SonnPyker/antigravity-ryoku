@@ -875,3 +875,149 @@ test('manual refresh handles sync throw without lockup, preserves prior snapshot
     env.cleanup();
   }
 });
+
+test('Ryoku compact usage popover refreshes stale modelQuotaApi cache on open, fixes manual refresh button, and never rolls back after cooldown', async () => {
+  const future5h = BigInt(1_796_214_400);
+  const futureWeek = BigInt(1_796_764_800);
+  let fetchStep = 0;
+
+  const staleApiData = {
+    groups: [
+      {
+        displayName: 'Gemini Models',
+        buckets: [
+          { bucketId: 'b5h', window: '5h', disabled: false, remaining: { case: 'remainingFraction', value: 1.0 }, resetTime: { seconds: future5h, nanos: 0 } },
+          { bucketId: 'bwk', window: 'weekly', disabled: false, remaining: { case: 'remainingFraction', value: 0.97 }, resetTime: { seconds: futureWeek, nanos: 0 } },
+        ],
+      },
+    ],
+    isInitialized: true,
+  };
+
+  const env = createPassiveQuotaSandbox({
+    initialStoreState: {
+      cascadeTrajectorySummaries: {
+        '99999999-9999-4999-8999-999999999999': { stepCount: 2, lastModifiedTime: '2026-12-02T10:00:00Z' },
+      },
+      modelQuotaApi: {
+        queries: {
+          all: {
+            status: 'fulfilled',
+            endpointName: 'getModelQuota',
+            startedTimeStamp: 1_796_199_000_000,
+            fulfilledTimeStamp: 1_796_199_000_200, // 1000s older than fakeNow (1_796_200_000_000) -> stale!
+            data: staleApiData,
+          },
+        },
+      },
+    },
+    onManualQuotaFetch() {
+      fetchStep += 1;
+      const frac5h = fetchStep === 1 ? 0.62 : 0.45;
+      const fracWk = fetchStep === 1 ? 0.91 : 0.88;
+      return Promise.resolve({
+        groups: [
+          {
+            displayName: 'Gemini Models',
+            buckets: [
+              { bucketId: 'b5h', window: '5h', disabled: false, remaining: { case: 'remainingFraction', value: frac5h }, resetTime: { seconds: future5h, nanos: 0 } },
+              { bucketId: 'bwk', window: 'weekly', disabled: false, remaining: { case: 'remainingFraction', value: fracWk }, resetTime: { seconds: futureWeek, nanos: 0 } },
+            ],
+          },
+        ],
+      });
+    },
+  });
+
+  try {
+    const res = vm.runInNewContext(
+      cdp.buildInjectExpression({
+        ...cdp.DEFAULT_CONFIG,
+        palette: 'ryoku-amaterasu-dark',
+        turnBadges: false,
+        language: 'en',
+        mascot: 'off',
+        usageStatsEnabled: true,
+        inlineStats: true,
+        ringMode: 'quota-used',
+        hudBottomBar: false,
+      }),
+      env.sandbox,
+    );
+    assert.equal(res?.status, 'ok');
+    await new Promise((r) => setTimeout(r, 70));
+
+    // Initial mount stays strictly passive (0 RPCs) even though modelQuotaApi is stale
+    assert.equal(env.getQuotaRpcCalls(), 0, 'Initial mount must stay passive with 0 RPC calls');
+    const ringBtn = env.footer.querySelector('.ag-cs-context-ring');
+    assert.equal(ringBtn?.querySelector('span')?.textContent, '3%');
+
+    // 1. Opening Ryoku compact usage popover with stale modelQuotaApi auto-refreshes once and updates 5h (38%) + Weekly (9%)
+    ringBtn.dispatch('click');
+    await new Promise((r) => setTimeout(r, 60));
+    const pop = env.body.querySelector('.ag-cs-ctx-popover');
+    assert.ok(pop, 'Compact usage popover should open');
+    assert.equal(pop.getAttribute('data-ag-cs-usage-compact'), '1');
+    assert.equal(env.getQuotaRpcCalls(), 1, 'Stale compact popover open should auto-refresh once');
+    assert.ok(pop.innerHTML.includes('38%'), `Expected refreshed 5h used 38%, got ${pop.innerHTML}`);
+    assert.ok(pop.innerHTML.includes('9%'), `Expected refreshed weekly used 9%, got ${pop.innerHTML}`);
+    assert.equal(ringBtn?.querySelector('span')?.textContent, '38%');
+
+    // 2. Advancing past 180s cooldown must NOT roll back to older stale modelQuotaApi (0%/3%)
+    env.advanceTimeMs(190_000);
+    env.fireAllIntervals();
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(env.sandbox.window.__agClaudeStudio.getState().quotaSource, 'manual', 'Must not roll back to older modelQuotaApi after cooldown');
+    assert.equal(ringBtn?.querySelector('span')?.textContent, '38%', 'Ring must keep newer manual snapshot instead of rolling back');
+
+    // 3. Clicking compact popover refresh icon after cooldown calls refreshQuotaManually() cleanly (no ReferenceError) and updates to 55% / 12%
+    const refreshBtn = pop.querySelector('button[data-ctx-act="refresh-quota"]');
+    assert.ok(refreshBtn, 'Expected refresh button in compact popover');
+    refreshBtn.dispatch('click');
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal(env.getQuotaRpcCalls(), 2, 'Manual click on compact refresh icon must trigger refreshQuotaManually');
+    assert.ok(pop.innerHTML.includes('55%'), `Expected updated 5h used 55%, got ${pop.innerHTML}`);
+    assert.ok(pop.innerHTML.includes('12%'), `Expected updated weekly used 12%, got ${pop.innerHTML}`);
+
+    // 4. Clicking refresh again during cooldown shows gentle cooldown feedback without throwing
+    pop.querySelector('button[data-ctx-act="refresh-quota"]').dispatch('click');
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(env.getQuotaRpcCalls(), 2, 'Cooldown must block duplicate compact refresh clicks');
+    assert.ok(pop.querySelector('.ag-cs-ctx-quota-hint'), 'Expected cooldown feedback hint in compact popover');
+
+    // 5. Newer host modelQuotaApi push (fulfilledTimeStamp >= manual fetchedAt) cleanly supersedes manual snapshot
+    env.setStoreState({
+      cascadeTrajectorySummaries: {
+        '99999999-9999-4999-8999-999999999999': { stepCount: 2, lastModifiedTime: '2026-12-02T10:20:00Z' },
+      },
+      modelQuotaApi: {
+        queries: {
+          all: {
+            status: 'fulfilled',
+            endpointName: 'getModelQuota',
+            startedTimeStamp: 1_796_200_250_000,
+            fulfilledTimeStamp: 1_796_200_250_200,
+            data: {
+              groups: [
+                {
+                  displayName: 'Gemini Models',
+                  buckets: [
+                    { bucketId: 'b5h', window: '5h', disabled: false, remaining: { case: 'remainingFraction', value: 0.25 }, resetTime: { seconds: future5h, nanos: 0 } },
+                    { bucketId: 'bwk', window: 'weekly', disabled: false, remaining: { case: 'remainingFraction', value: 0.80 }, resetTime: { seconds: futureWeek, nanos: 0 } },
+                  ],
+                },
+              ],
+              isInitialized: true,
+            },
+          },
+        },
+      },
+    });
+    await new Promise((r) => setTimeout(r, 220));
+    assert.equal(env.sandbox.window.__agClaudeStudio.getState().quotaSource, 'modelQuotaApi');
+    assert.ok(pop.innerHTML.includes('75%'), 'Newer host modelQuotaApi update must supersede manual snapshot');
+    assert.ok(pop.innerHTML.includes('20%'), 'Newer host weekly bucket must update');
+  } finally {
+    env.cleanup();
+  }
+});
